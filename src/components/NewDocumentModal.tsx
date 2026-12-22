@@ -172,8 +172,8 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({
                       onClick={() => setTemplate(tpl)}
                       className={`px-2.5 py-2 text-xs font-medium rounded-xl border text-left transition-colors ${
                         template === tpl
-                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
-                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                          ? 'border-amber-500 bg-amber-500/12 text-amber-800 dark:text-amber-200'
+                          : 'border-zinc-300/60 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-white/45 dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       {PAPER_TEMPLATE_LABELS[tpl]}
@@ -195,8 +195,8 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({
                         onClick={() => setTone(t)}
                         className={`flex-1 flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors ${
                           tone === t
-                            ? 'border-blue-600 ring-1 ring-blue-600/30'
-                            : 'border-zinc-200 dark:border-zinc-800'
+                            ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/30'
+                            : 'border-zinc-300/60 dark:border-white/10'
                         }`}
                       >
                         <span
@@ -222,8 +222,8 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({
                         onClick={() => setOrientation('portrait')}
                         className={`py-2 px-3 rounded-xl border text-xs font-medium transition-colors ${
                           orientation === 'portrait'
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
-                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
+                            ? 'border-amber-500 bg-amber-500/12 text-amber-800 dark:text-amber-200'
+                            : 'border-zinc-300/60 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                         }`}
                       >
                         Potret (A4)
@@ -233,8 +233,8 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({
                         onClick={() => setOrientation('landscape')}
                         className={`py-2 px-3 rounded-xl border text-xs font-medium transition-colors ${
                           orientation === 'landscape'
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
-                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
+                            ? 'border-amber-500 bg-amber-500/12 text-amber-800 dark:text-amber-200'
+                            : 'border-zinc-300/60 dark:border-white/10 text-zinc-700 dark:text-zinc-300'
                         }`}
                       >
                         Lanskap (16:9)
@@ -283,7 +283,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+              className="px-5 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors shadow-xs"
             >
               Buat Sekarang
             </button>

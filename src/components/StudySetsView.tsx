@@ -132,7 +132,7 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
             />
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl glass-tile text-zinc-900 dark:text-zinc-100 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" /> Buat Dek
             </button>
@@ -172,7 +172,7 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                         e.stopPropagation();
                         deleteDeck(deck.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500"
+                      className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500 transition-opacity"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -232,14 +232,14 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                   <button
                     type="button"
                     onClick={() => rateCard('learning')}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:opacity-90"
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl glass-tile text-zinc-800 dark:text-zinc-200 text-xs font-semibold"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Masih Dipelajari
                   </button>
                   <button
                     type="button"
                     onClick={() => rateCard('mastered')}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition-colors"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" /> Sudah Paham
                   </button>
@@ -304,7 +304,7 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                   <div className="md:col-span-2 flex justify-end">
                     <button
                       type="submit"
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl glass-tile text-zinc-900 dark:text-zinc-100 text-xs font-semibold"
                     >
                       <Plus className="w-3.5 h-3.5" /> Tambah Kartu
                     </button>
@@ -344,7 +344,7 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                       <button
                         type="button"
                         onClick={() => deleteCard(card.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500"
+                        className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500 transition-opacity"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

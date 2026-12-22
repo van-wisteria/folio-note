@@ -27,12 +27,14 @@ import {
   Redo2,
   ScanSearch,
   Shapes,
+  SlidersHorizontal,
   Sparkles,
   StickyNote,
   Trash2,
   Type,
   Undo2,
   Unlock,
+  X,
   ZoomIn,
   ZoomOut,
   Bandage,
@@ -158,6 +160,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const [showStickers, setShowStickers] = useState(false);
+  const [showToolOptions, setShowToolOptions] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showZoomWindow, setShowZoomWindow] = useState(false);
   const [zoomBox, setZoomBox] = useState({ x: 80, y: 120, w: 320, h: 110 });
@@ -1113,10 +1116,28 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
     { id: 'pan', label: 'Geser', icon: <Hand className="w-4 h-4" /> },
   ];
 
+  const hasToolOptions =
+    tool === 'pen' ||
+    tool === 'pencil' ||
+    tool === 'highlighter' ||
+    tool === 'eraser' ||
+    tool === 'shape' ||
+    tool === 'tape' ||
+    tool === 'sticky';
+
+  const activeSwatchColor =
+    tool === 'highlighter'
+      ? highlighterColor
+      : tool === 'tape'
+        ? tapeColor
+        : tool === 'sticky'
+          ? STICKY_PALETTE[stickyColor].bg
+          : penColor;
+
   return (
     <div className="flex flex-col h-full bg-transparent overflow-hidden">
-      {/* Primary Floating Liquid Glass Toolbar */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white/35 dark:bg-white/[0.035] border-b glass-divider shrink-0 overflow-x-auto no-scrollbar">
+      {/* Slim Translucent Top Utility Bar */}
+      <div className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-white/25 dark:bg-white/[0.025] border-b glass-divider shrink-0">
         {/* Left Navigation & Undo/Redo */}
         <div className="flex items-center gap-1 shrink-0">
           {!isWhiteboard && (
@@ -1125,7 +1146,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               onClick={() => setShowNavigator((v) => !v)}
               className={`p-2 rounded-xl transition-colors ${
                 showNavigator
-                  ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                  ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/30'
                   : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
               }`}
               title="Panel Halaman, Bookmark & Outline"
@@ -1153,103 +1174,61 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
           </button>
         </div>
 
-        {/* Center Main Tools */}
-        <div className="flex items-center gap-0.5 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] shrink-0">
-          {toolItems.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTool(t.id);
-                if (t.id !== 'lasso') setSelection(null);
-              }}
-              title={t.label}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                tool === t.id
-                  ? 'bg-white dark:bg-zinc-700 text-blue-600 dark:text-blue-300 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              {t.icon}
-              <span className="hidden 2xl:inline">{t.label}</span>
-            </button>
-          ))}
-
-          {/* Elements / Stickers Popover Button */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowStickers((v) => !v)}
-              title="Stiker & Elemen"
-              className={`p-1.5 rounded-lg transition-colors ${
-                showStickers
-                  ? 'bg-white dark:bg-zinc-700 text-blue-600 dark:text-blue-300 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
-            {showStickers && (
-              <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl glass-float p-3.5 z-50">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                    Elemen & Stiker Belajar
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => imageUploadRef.current?.click()}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                  >
-                    <ImageIcon className="w-3 h-3" /> Upload Gambar
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {STICKER_CATALOG.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => insertSticker(st.id)}
-                      className="flex flex-col items-center gap-1 p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-blue-500 bg-zinc-50/70 dark:bg-zinc-950/60 transition-colors"
-                    >
-                      <img
-                        src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(st.svg)}`}
-                        alt={st.label}
-                        className="h-10 w-auto object-contain"
-                      />
-                      <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{st.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => imageUploadRef.current?.click()}
-            title="Sisipkan Gambar ke Halaman"
-            className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors"
-          >
-            <ImageIcon className="w-4 h-4" />
-          </button>
-          <input
-            ref={imageUploadRef}
-            type="file"
-            accept="image/*"
-            onChange={handleInsertImage}
-            className="hidden"
-          />
+        {/* Center Quiet Page & Source Indicator */}
+        <div className="flex items-center gap-2 min-w-0 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+          {doc.sourceFileName && (
+            <>
+              <span className="hidden md:inline truncate max-w-[180px]">{doc.sourceFileName}</span>
+              <span className="hidden md:inline" aria-hidden="true">·</span>
+            </>
+          )}
+          {!isWhiteboard ? (
+            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-black/[0.035] dark:bg-white/[0.05]">
+              <button
+                type="button"
+                disabled={safePageIdx === 0}
+                onClick={() =>
+                  onChange((prev) => ({ ...prev, activePageIndex: Math.max(0, safePageIdx - 1) }))
+                }
+                className="p-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
+                title="Halaman Sebelumnya"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="px-1 font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap">
+                Hal {safePageIdx + 1} / {doc.pages.length}
+              </span>
+              <button
+                type="button"
+                disabled={safePageIdx >= doc.pages.length - 1}
+                onClick={() =>
+                  onChange((prev) => ({
+                    ...prev,
+                    activePageIndex: Math.min(prev.pages.length - 1, safePageIdx + 1),
+                  }))
+                }
+                className="p-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
+                title="Halaman Berikutnya"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <span className="truncate font-medium text-zinc-600 dark:text-zinc-300">
+              Whiteboard · {activePage.width}×{activePage.height}
+            </span>
+          )}
         </div>
 
-        {/* Right Utilities: Zoom Window, Layers, Bookmark, Zoom, Export */}
+        {/* Right Utilities: Zoom Window, Layers, Bookmark, Lock, Zoom, Export */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setShowZoomWindow((v) => !v)}
-            className={`p-1.5 rounded-lg transition-colors ${
+            className={`p-1.5 rounded-xl transition-colors ${
               showZoomWindow
-                ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/30'
+                : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
             }`}
             title="Jendela Pembesar Menulis (Zoom Window)"
           >
@@ -1259,10 +1238,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setShowLayers((v) => !v)}
-            className={`p-1.5 rounded-lg transition-colors ${
+            className={`p-1.5 rounded-xl transition-colors ${
               showLayers
-                ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/30'
+                : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
             }`}
             title="Lapisan (Layers)"
           >
@@ -1273,10 +1252,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => mutateActivePage((p) => ({ ...p, bookmarked: !p.bookmarked }), false)}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`hidden sm:inline-flex p-1.5 rounded-xl transition-colors ${
                 activePage.bookmarked
-                  ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/15'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
               }`}
               title="Bookmark Halaman Ini"
             >
@@ -1287,17 +1266,17 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
           <button
             type="button"
             onClick={onToggleLock}
-            className={`p-1.5 rounded-lg transition-colors ${
+            className={`hidden sm:inline-flex p-1.5 rounded-xl transition-colors ${
               doc.lockedPinHash
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15'
+                : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
             }`}
             title={doc.lockedPinHash ? 'Kelola Kunci PIN' : 'Kunci Dokumen'}
           >
             {doc.lockedPinHash ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
           </button>
 
-          <div className="flex items-center gap-0.5 px-2 py-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] text-xs font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
+          <div className="hidden md:flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-xs font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.35, Math.round((z - 0.1) * 100) / 100))}
@@ -1322,10 +1301,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               type="button"
               disabled={exporting}
               onClick={() => setShowExportMenu((v) => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium glass-tile text-zinc-800 dark:text-zinc-100 disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{exporting ? 'Mengekspor...' : 'Ekspor'}</span>
+              <span className="hidden sm:inline">{exporting ? 'Mengekspor...' : 'Ekspor'}</span>
             </button>
             {showExportMenu && (
               <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-50">
@@ -1341,7 +1320,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                   onClick={handleExportPng}
                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
                 >
-                  <ImageIcon className="w-3.5 h-3.5 text-blue-600" /> Halaman Ini (.png)
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Halaman Ini (.png)
                 </button>
               </div>
             )}
@@ -1349,298 +1328,14 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Secondary Contextual Tool Options Strip */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2 bg-white/22 dark:bg-white/[0.02] border-b glass-divider text-xs shrink-0 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-3 shrink-0">
-          {(tool === 'pen' || tool === 'pencil' || tool === 'shape') && (
-            <>
-              {tool === 'pen' && (
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-zinc-200/60 dark:bg-zinc-800">
-                  {(['fountain', 'ballpoint', 'brush'] as PenStyle[]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setPenStyle(st)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors ${
-                        penStyle === st
-                          ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-xs'
-                          : 'text-zinc-600 dark:text-zinc-400'
-                      }`}
-                    >
-                      {st === 'fountain' ? 'Fountain' : st === 'ballpoint' ? 'Ballpoint' : 'Brush'}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {tool === 'shape' && (
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-zinc-200/60 dark:bg-zinc-800">
-                  {(['line', 'arrow', 'rect', 'ellipse', 'triangle'] as ShapeKind[]).map((sk) => (
-                    <button
-                      key={sk}
-                      type="button"
-                      onClick={() => setShapeKind(sk)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors ${
-                        shapeKind === sk
-                          ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-xs'
-                          : 'text-zinc-600 dark:text-zinc-400'
-                      }`}
-                    >
-                      {sk === 'line'
-                        ? 'Garis'
-                        : sk === 'arrow'
-                          ? 'Panah'
-                          : sk === 'rect'
-                            ? 'Kotak'
-                            : sk === 'ellipse'
-                              ? 'Lingkaran'
-                              : 'Segitiga'}
-                    </button>
-                  ))}
-                  <label className="flex items-center gap-1 px-2 text-[11px] text-zinc-600 dark:text-zinc-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={shapeFill}
-                      onChange={(e) => setShapeFill(e.target.checked)}
-                      className="accent-blue-600"
-                    />
-                    Isi
-                  </label>
-                </div>
-              )}
-
-              <div className="flex items-center gap-1.5">
-                {PEN_COLOR_PRESETS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setPenColor(c)}
-                    className={`w-5 h-5 rounded-full border-2 transition-transform ${
-                      penColor === c
-                        ? 'border-blue-600 scale-115'
-                        : 'border-zinc-300 dark:border-zinc-600'
-                    }`}
-                    style={{ backgroundColor: c }}
-                    title={c}
-                  />
-                ))}
-                <input
-                  type="color"
-                  value={penColor}
-                  onChange={(e) => setPenColor(e.target.value)}
-                  className="w-5 h-5 rounded-full cursor-pointer border-0 bg-transparent"
-                  title="Warna Kustom"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {[2, 4, 7].map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setPenSize(sz)}
-                    className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors ${
-                      Math.abs(penSize - sz) < 0.8
-                        ? 'bg-zinc-200 dark:bg-zinc-700'
-                        : 'hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
-                    }`}
-                    title={`Ketebalan ${sz}px`}
-                  >
-                    <span
-                      className="rounded-full bg-zinc-800 dark:bg-zinc-200"
-                      style={{ width: sz + 2, height: sz + 2 }}
-                    />
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {tool === 'highlighter' && (
-            <>
-              <div className="flex items-center gap-1.5">
-                {HIGHLIGHTER_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setHighlighterColor(c)}
-                    className={`w-5 h-5 rounded-full border-2 ${
-                      highlighterColor === c ? 'border-blue-600 scale-115' : 'border-zinc-300'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-              <input
-                type="range"
-                min={10}
-                max={34}
-                value={highlighterSize}
-                onChange={(e) => setHighlighterSize(Number(e.target.value))}
-                className="w-20 accent-amber-500"
-              />
-              <label className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={highlighterStraight}
-                  onChange={(e) => setHighlighterStraight(e.target.checked)}
-                  className="accent-blue-600"
-                />
-                Garis Lurus Otomatis
-              </label>
-            </>
-          )}
-
-          {tool === 'eraser' && (
-            <>
-              <label className="flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={eraserHighlighterOnly}
-                  onChange={(e) => setEraserHighlighterOnly(e.target.checked)}
-                  className="accent-amber-600"
-                />
-                Hapus Stabilo Saja (Tinta Utama Aman)
-              </label>
-              <span className="text-zinc-400">·</span>
-              <span className="text-zinc-500">Ukuran:</span>
-              <input
-                type="range"
-                min={8}
-                max={40}
-                value={eraserSize}
-                onChange={(e) => setEraserSize(Number(e.target.value))}
-                className="w-24 accent-blue-600"
-              />
-            </>
-          )}
-
-          {tool === 'tape' && (
-            <>
-              <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                Active Recall Tape:
-              </span>
-              <div className="flex items-center gap-1.5">
-                {TAPE_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setTapeColor(c)}
-                    className={`w-5 h-5 rounded-full border-2 ${
-                      tapeColor === c ? 'border-zinc-900 dark:border-white scale-115' : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  mutateActivePage((p) => ({
-                    ...p,
-                    tapeStrips: p.tapeStrips.map((t) => ({ ...t, revealed: true })),
-                  }))
-                }
-                className="px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300/70"
-              >
-                Buka Semua
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  mutateActivePage((p) => ({
-                    ...p,
-                    tapeStrips: p.tapeStrips.map((t) => ({ ...t, revealed: false })),
-                  }))
-                }
-                className="px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300/70"
-              >
-                Tutup Semua
-              </button>
-            </>
-          )}
-
-          {tool === 'sticky' && (
-            <div className="flex items-center gap-2">
-              <span className="text-zinc-600 dark:text-zinc-400">Warna Sticky Note:</span>
-              {(['yellow', 'mint', 'sky', 'rose'] as StickyNoteItem['color'][]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setStickyColor(c)}
-                  className={`w-5 h-5 rounded-md border-2 ${
-                    stickyColor === c ? 'border-zinc-900 dark:border-white scale-110' : 'border-zinc-300'
-                  }`}
-                  style={{ backgroundColor: STICKY_PALETTE[c].bg }}
-                />
-              ))}
-              <span className="text-zinc-500">Klik di halaman untuk menempel</span>
-            </div>
-          )}
-
-          {tool === 'text' && (
-            <span className="text-zinc-600 dark:text-zinc-400">
-              Klik area kosong untuk membuat kotak teks baru, atau klik teks yang ada (termasuk teks slide PPTX) untuk mengedit langsung.
-            </span>
-          )}
-
-          {tool === 'lasso' && (
-            <span className="text-zinc-600 dark:text-zinc-400">
-              Lingkari goresan, bentuk, teks, atau sticky note untuk memindahkan, ubah warna, duplikat, atau hapus sekaligus.
-            </span>
-          )}
-
-          {tool === 'laser' && (
-            <span className="text-zinc-600 dark:text-zinc-400">
-              Mode Presentasi — seret kursor untuk menyorot layar dengan sinar laser sementara.
-            </span>
-          )}
-
-          {tool === 'pan' && (
-            <span className="text-zinc-600 dark:text-zinc-400">
-              Seret layar untuk menggeser kanvas{isWhiteboard ? ' papan tulis tanpa batas' : ''}.
-            </span>
-          )}
-        </div>
-
-        {/* Quiet Page & Source Indicator */}
-        <div className="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0 tabular-nums">
-          {doc.sourceFileName && <span>{doc.sourceFileName}</span>}
-          {doc.sourceFileName && <span aria-hidden="true">·</span>}
-          {!isWhiteboard ? (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={safePageIdx === 0}
-                onClick={() =>
-                  onChange((prev) => ({ ...prev, activePageIndex: Math.max(0, safePageIdx - 1) }))
-                }
-                className="p-0.5 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-30"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <span>
-                Hal {safePageIdx + 1} / {doc.pages.length}
-              </span>
-              <button
-                type="button"
-                disabled={safePageIdx >= doc.pages.length - 1}
-                onClick={() =>
-                  onChange((prev) => ({
-                    ...prev,
-                    activePageIndex: Math.min(prev.pages.length - 1, safePageIdx + 1),
-                  }))
-                }
-                className="p-0.5 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-30"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <span>Infinite Whiteboard · {activePage.width}×{activePage.height}</span>
-          )}
-        </div>
-      </div>
+      {/* Hidden Image Upload Input */}
+      <input
+        ref={imageUploadRef}
+        type="file"
+        accept="image/*"
+        onChange={handleInsertImage}
+        className="hidden"
+      />
 
       {/* Main Workspace Body */}
       <div className="flex-1 flex min-h-0 relative">
@@ -1661,8 +1356,8 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                   onClick={() => setNavTab(tab)}
                   className={`py-1.5 text-[11px] font-medium rounded-lg transition-colors ${
                     navTab === tab
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                      ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/30'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-white/50 dark:hover:bg-white/10'
                   }`}
                 >
                   {tab === 'pages' ? 'Halaman' : tab === 'bookmarks' ? 'Bookmark' : 'Outline'}
@@ -1673,7 +1368,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             {navTab === 'pages' && (
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5">
                 {/* Quick Change Template for Current Page */}
-                <div className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 space-y-1.5">
+                <div className="p-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border glass-divider space-y-1.5">
                   <span className="block text-[11px] font-medium text-zinc-500">
                     Template Halaman Aktif
                   </span>
@@ -1682,7 +1377,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     onChange={(e) =>
                       mutateActivePage((p) => ({ ...p, template: e.target.value as PaperTemplate }))
                     }
-                    className="w-full px-2 py-1 text-xs rounded-md bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200"
+                    className="w-full px-2 py-1 text-xs rounded-md glass-input text-zinc-800 dark:text-zinc-200"
                   >
                     {(Object.keys(PAPER_TEMPLATE_LABELS) as PaperTemplate[]).map((tpl) => (
                       <option key={tpl} value={tpl}>
@@ -1696,10 +1391,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                         key={tone}
                         type="button"
                         onClick={() => mutateActivePage((p) => ({ ...p, tone }))}
-                        className={`flex-1 py-1 text-[10px] rounded border ${
+                        className={`flex-1 py-1 text-[10px] rounded border transition-colors ${
                           activePage.tone === tone
-                            ? 'border-blue-600 font-semibold text-blue-600 dark:text-blue-400'
-                            : 'border-zinc-200 dark:border-zinc-700 text-zinc-500'
+                            ? 'border-amber-500 bg-amber-500/12 font-semibold text-amber-800 dark:text-amber-200'
+                            : 'border-zinc-300/60 dark:border-zinc-700 text-zinc-500'
                         }`}
                       >
                         {tone === 'white' ? 'Putih' : tone === 'cream' ? 'Krem' : 'Gelap'}
@@ -1714,8 +1409,8 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     onClick={() => onChange((prev) => ({ ...prev, activePageIndex: idx }))}
                     className={`group rounded-xl border p-2 cursor-pointer transition-colors ${
                       idx === safePageIdx
-                        ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-500/10'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                        ? 'border-amber-500 bg-amber-500/10'
+                        : 'border-zinc-300/50 dark:border-white/10 hover:bg-white/45 dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <div
@@ -1792,7 +1487,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => addPage()}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-blue-500 hover:text-blue-600 transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed border-zinc-300/80 dark:border-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Halaman
                 </button>
@@ -1850,7 +1545,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                         setNewOutlineTitle('');
                       }
                     }}
-                    className="flex-1 min-w-0 px-2 py-1.5 text-xs rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700"
+                    className="flex-1 min-w-0 px-2 py-1.5 text-xs rounded-lg glass-input text-zinc-900 dark:text-zinc-100"
                   />
                   <button
                     type="button"
@@ -1870,7 +1565,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                       }));
                       setNewOutlineTitle('');
                     }}
-                    className="p-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
+                    className="p-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -1925,7 +1620,9 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         <div
           ref={viewportRef}
           className={`flex-1 overflow-auto relative flex ${
-            isWhiteboard ? 'items-start justify-start p-5 sm:p-8' : 'items-start justify-center p-5 sm:p-8 lg:p-12'
+            isWhiteboard
+              ? 'items-start justify-start p-5 sm:p-8 pb-28'
+              : 'items-start justify-center p-5 sm:p-8 lg:p-10 pb-28'
           }`}
         >
           <div
@@ -2176,7 +1873,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                                 }))
                               }
                               className={`px-1 text-[11px] font-bold rounded ${
-                                tb.bold ? 'bg-blue-100 text-blue-700' : 'text-zinc-600 dark:text-zinc-300'
+                                tb.bold ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : 'text-zinc-600 dark:text-zinc-300'
                               }`}
                             >
                               B
@@ -2397,7 +2094,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     window.addEventListener('pointermove', onMove);
                     window.addEventListener('pointerup', onUp);
                   }}
-                  className="pointer-events-auto absolute border-2 border-blue-600 bg-blue-500/10 rounded-md cursor-move"
+                  className="pointer-events-auto absolute border-2 border-amber-500 bg-amber-500/10 rounded-md cursor-move"
                   style={{
                     left: zoomBox.x,
                     top: zoomBox.y,
@@ -2405,7 +2102,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     height: zoomBox.h,
                   }}
                 >
-                  <span className="absolute -top-5 left-0 px-1.5 py-0.5 text-[10px] font-semibold bg-blue-600 text-white rounded-t">
+                  <span className="absolute -top-5 left-0 px-1.5 py-0.5 text-[10px] font-semibold bg-amber-600 text-white rounded-t">
                     Area Zoom Window (Seret)
                   </span>
                 </div>
@@ -2434,7 +2131,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     window.addEventListener('pointermove', onMove);
                     window.addEventListener('pointerup', onUp);
                   }}
-                  className={`pointer-events-auto absolute border-2 border-dashed border-blue-600 bg-blue-500/8 rounded-lg ${
+                  className={`pointer-events-auto absolute border-2 border-dashed border-amber-500 bg-amber-500/10 rounded-lg ${
                     draggingSelection ? 'cursor-grabbing' : 'cursor-grab'
                   }`}
                   style={{
@@ -2496,7 +2193,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={addLayer}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
+                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
               >
                 <Plus className="w-3 h-3" /> Baru
               </button>
@@ -2509,8 +2206,8 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                   onClick={() => setActiveLayerId(layer.id)}
                   className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border cursor-pointer transition-colors ${
                     activeLayerObj?.id === layer.id
-                      ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-500/15'
-                      : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                      ? 'border-amber-500 bg-amber-500/12'
+                      : 'border-zinc-300/50 dark:border-white/10 hover:bg-white/45 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   <button
@@ -2556,13 +2253,392 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             </div>
           </div>
         )}
+
+        {/* Floating Bottom-Center Refractive Tool Dock & Unclipped Popovers */}
+        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center max-w-[calc(100%-24px)]">
+          {/* Dismissible Contextual Tool Options Popover */}
+          {showToolOptions && hasToolOptions && (
+            <div className="pointer-events-auto mb-2.5 flex items-center gap-3 flex-wrap justify-center max-w-[min(92vw,600px)] rounded-2xl glass-float px-3.5 py-2.5 text-xs">
+              {(tool === 'pen' || tool === 'pencil' || tool === 'shape') && (
+                <>
+                  {tool === 'pen' && (
+                    <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07]">
+                      {(['fountain', 'ballpoint', 'brush'] as PenStyle[]).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setPenStyle(st)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                            penStyle === st
+                              ? 'bg-white/90 dark:bg-white/15 text-zinc-900 dark:text-zinc-50 shadow-xs'
+                              : 'text-zinc-600 dark:text-zinc-400'
+                          }`}
+                        >
+                          {st === 'fountain' ? 'Fountain' : st === 'ballpoint' ? 'Ballpoint' : 'Brush'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {tool === 'shape' && (
+                    <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] flex-wrap">
+                      {(['line', 'arrow', 'rect', 'ellipse', 'triangle'] as ShapeKind[]).map((sk) => (
+                        <button
+                          key={sk}
+                          type="button"
+                          onClick={() => setShapeKind(sk)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                            shapeKind === sk
+                              ? 'bg-white/90 dark:bg-white/15 text-zinc-900 dark:text-zinc-50 shadow-xs'
+                              : 'text-zinc-600 dark:text-zinc-400'
+                          }`}
+                        >
+                          {sk === 'line'
+                            ? 'Garis'
+                            : sk === 'arrow'
+                              ? 'Panah'
+                              : sk === 'rect'
+                                ? 'Kotak'
+                                : sk === 'ellipse'
+                                  ? 'Lingkaran'
+                                  : 'Segitiga'}
+                        </button>
+                      ))}
+                      <label className="flex items-center gap-1 px-2 text-[11px] text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={shapeFill}
+                          onChange={(e) => setShapeFill(e.target.checked)}
+                          className="accent-amber-600"
+                        />
+                        Isi
+                      </label>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    {PEN_COLOR_PRESETS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setPenColor(c)}
+                        className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                          penColor === c
+                            ? 'border-amber-500 scale-115'
+                            : 'border-zinc-300/80 dark:border-zinc-600'
+                        }`}
+                        style={{ backgroundColor: c }}
+                        title={c}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={penColor}
+                      onChange={(e) => setPenColor(e.target.value)}
+                      className="w-5 h-5 rounded-full cursor-pointer border-0 bg-transparent"
+                      title="Warna Kustom"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    {[2, 4, 7].map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setPenSize(sz)}
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                          Math.abs(penSize - sz) < 0.8
+                            ? 'bg-amber-500/20 ring-1 ring-amber-500/35'
+                            : 'hover:bg-white/50 dark:hover:bg-white/10'
+                        }`}
+                        title={`Ketebalan ${sz}px`}
+                      >
+                        <span
+                          className="rounded-full bg-zinc-800 dark:bg-zinc-200"
+                          style={{ width: sz + 2, height: sz + 2 }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {tool === 'highlighter' && (
+                <>
+                  <div className="flex items-center gap-1.5">
+                    {HIGHLIGHTER_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setHighlighterColor(c)}
+                        className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                          highlighterColor === c ? 'border-amber-500 scale-115' : 'border-zinc-300/80'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                  <input
+                    type="range"
+                    min={10}
+                    max={34}
+                    value={highlighterSize}
+                    onChange={(e) => setHighlighterSize(Number(e.target.value))}
+                    className="w-20 accent-amber-600"
+                  />
+                  <label className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={highlighterStraight}
+                      onChange={(e) => setHighlighterStraight(e.target.checked)}
+                      className="accent-amber-600"
+                    />
+                    Garis Lurus
+                  </label>
+                </>
+              )}
+
+              {tool === 'eraser' && (
+                <>
+                  <label className="flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={eraserHighlighterOnly}
+                      onChange={(e) => setEraserHighlighterOnly(e.target.checked)}
+                      className="accent-amber-600"
+                    />
+                    Hapus Stabilo Saja
+                  </label>
+                  <span className="text-zinc-400">·</span>
+                  <span className="text-zinc-500">Ukuran</span>
+                  <input
+                    type="range"
+                    min={8}
+                    max={40}
+                    value={eraserSize}
+                    onChange={(e) => setEraserSize(Number(e.target.value))}
+                    className="w-24 accent-amber-600"
+                  />
+                </>
+              )}
+
+              {tool === 'tape' && (
+                <>
+                  <span className="font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap">
+                    Active Recall Tape
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {TAPE_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setTapeColor(c)}
+                        className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                          tapeColor === c ? 'border-amber-500 scale-115' : 'border-transparent'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      mutateActivePage((p) => ({
+                        ...p,
+                        tapeStrips: p.tapeStrips.map((t) => ({ ...t, revealed: true })),
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-lg glass-tile text-[11px] font-medium whitespace-nowrap"
+                  >
+                    Buka Semua
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      mutateActivePage((p) => ({
+                        ...p,
+                        tapeStrips: p.tapeStrips.map((t) => ({ ...t, revealed: false })),
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-lg glass-tile text-[11px] font-medium whitespace-nowrap"
+                  >
+                    Tutup Semua
+                  </button>
+                </>
+              )}
+
+              {tool === 'sticky' && (
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-600 dark:text-zinc-400 whitespace-nowrap">Warna Sticky:</span>
+                  {(['yellow', 'mint', 'sky', 'rose'] as StickyNoteItem['color'][]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setStickyColor(c)}
+                      className={`w-5 h-5 rounded-md border-2 transition-transform ${
+                        stickyColor === c ? 'border-amber-500 scale-110' : 'border-zinc-300/80'
+                      }`}
+                      style={{ backgroundColor: STICKY_PALETTE[c].bg }}
+                    />
+                  ))}
+                  <span className="hidden sm:inline text-zinc-500 whitespace-nowrap">Klik halaman untuk menempel</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowToolOptions(false)}
+                className="p-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+                title="Tutup Opsi"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Unclipped Stickers Popover Above Dock */}
+          {showStickers && (
+            <div className="pointer-events-auto mb-2.5 w-72 max-w-[90vw] rounded-2xl glass-float p-3.5">
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  Elemen & Stiker Belajar
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => imageUploadRef.current?.click()}
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-lg glass-tile text-zinc-700 dark:text-zinc-200"
+                  >
+                    <ImageIcon className="w-3 h-3" /> Upload
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowStickers(false)}
+                    className="p-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    title="Tutup"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto">
+                {STICKER_CATALOG.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => insertSticker(st.id)}
+                    className="flex flex-col items-center gap-1 p-2 rounded-xl border border-zinc-200/70 dark:border-white/10 hover:border-amber-500 bg-white/45 dark:bg-white/[0.04] transition-colors"
+                  >
+                    <img
+                      src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(st.svg)}`}
+                      alt={st.label}
+                      className="h-10 w-auto object-contain"
+                    />
+                    <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{st.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Main Floating Refractive Tool Dock */}
+          <div className="pointer-events-auto flex items-center gap-0.5 p-1.5 rounded-2xl glass-refractive max-w-full">
+            <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
+              {toolItems.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    const isSame = tool === t.id;
+                    setTool(t.id);
+                    if (t.id !== 'lasso') setSelection(null);
+                    setShowStickers(false);
+                    if (
+                      t.id === 'pen' ||
+                      t.id === 'pencil' ||
+                      t.id === 'highlighter' ||
+                      t.id === 'eraser' ||
+                      t.id === 'shape' ||
+                      t.id === 'tape' ||
+                      t.id === 'sticky'
+                    ) {
+                      setShowToolOptions(isSame ? !showToolOptions : true);
+                    } else {
+                      setShowToolOptions(false);
+                    }
+                  }}
+                  title={t.label}
+                  className={`flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    tool === t.id
+                      ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/35 shadow-xs'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white/45 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {t.icon}
+                  <span className="hidden 2xl:inline">{t.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="w-px h-5 bg-zinc-900/10 dark:bg-white/12 mx-1 shrink-0" />
+
+            {hasToolOptions && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowStickers(false);
+                  setShowToolOptions((v) => !v);
+                }}
+                title="Opsi Alat (Warna, Ukuran, Gaya)"
+                className={`relative p-2 rounded-xl transition-colors shrink-0 cursor-pointer ${
+                  showToolOptions
+                    ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/35'
+                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/45 dark:hover:bg-white/10'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                {tool !== 'eraser' && (
+                  <span
+                    className="absolute bottom-1 right-1 w-2 h-2 rounded-full ring-1 ring-white dark:ring-zinc-900"
+                    style={{ backgroundColor: activeSwatchColor }}
+                  />
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowToolOptions(false);
+                setShowStickers((v) => !v);
+              }}
+              title="Stiker & Elemen"
+              className={`p-2 rounded-xl transition-colors shrink-0 cursor-pointer ${
+                showStickers
+                  ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/35'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/45 dark:hover:bg-white/10'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => imageUploadRef.current?.click()}
+              title="Sisipkan Gambar ke Halaman"
+              className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-white/45 dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Docked Liquid Glass Zoom Window Writing Deck */}
       {showZoomWindow && (
-        <div className="h-44 shrink-0 glass-strong border-t border-blue-500/40 flex flex-col rounded-b-3xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2 bg-blue-500/10 border-b glass-divider text-xs">
-            <span className="font-semibold text-blue-800 dark:text-blue-200 truncate">
+        <div className="h-44 shrink-0 glass-strong border-t border-amber-500/35 flex flex-col rounded-b-3xl overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2 bg-amber-500/10 border-b glass-divider text-xs">
+            <span className="font-semibold text-amber-800 dark:text-amber-200 truncate">
               Zoom Window — Tulis presisi di area diperbesar
             </span>
             <div className="flex items-center gap-2 shrink-0">
@@ -2695,7 +2771,7 @@ const DraggableBox: React.FC<DraggableBoxProps> = ({
       }}
       className={`absolute rounded-lg transition-shadow ${
         interactive ? 'pointer-events-auto' : 'pointer-events-none'
-      } ${selected ? 'ring-2 ring-blue-500' : ''}`}
+      } ${selected ? 'ring-2 ring-amber-500' : ''}`}
       style={{ left: x, top: y, width, height }}
     >
       {selected && interactive && (
@@ -2704,7 +2780,7 @@ const DraggableBox: React.FC<DraggableBoxProps> = ({
             <button
               type="button"
               onPointerDown={startDrag}
-              className="px-2 py-0.5 text-[10px] font-semibold rounded bg-blue-600 text-white cursor-move shadow-sm"
+              className="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-600 text-white cursor-move shadow-sm"
             >
               Geser
             </button>
@@ -2729,7 +2805,7 @@ const DraggableBox: React.FC<DraggableBoxProps> = ({
       {selected && interactive && (
         <div
           onPointerDown={startResize}
-          className="absolute -right-1.5 -bottom-1.5 w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white cursor-nwse-resize shadow"
+          className="absolute -right-1.5 -bottom-1.5 w-3.5 h-3.5 rounded-full bg-amber-600 border-2 border-white cursor-nwse-resize shadow"
           title="Ubah ukuran"
         />
       )}

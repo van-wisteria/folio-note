@@ -109,7 +109,7 @@ export const PomodoroTimer: React.FC = () => {
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors"
             >
               {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               <span>{running ? 'Jeda' : 'Mulai'}</span>
@@ -120,7 +120,7 @@ export const PomodoroTimer: React.FC = () => {
                 setRunning(false);
                 setRemaining(PRESETS[preset].seconds);
               }}
-              className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="p-2 rounded-xl glass-tile text-zinc-600 dark:text-zinc-300"
               title="Reset Timer"
             >
               <RotateCcw className="w-3.5 h-3.5" />

@@ -445,91 +445,31 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
   const completedTasksCount = doc.tasks.filter((t) => t.checked).length;
 
   return (
-    <div className="flex flex-col h-full bg-transparent">
-      {/* Contextual Liquid Glass Formatting Toolbar */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b glass-divider bg-white/30 dark:bg-white/[0.03] shrink-0 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-1 shrink-0">
-          {/* Aa Style Popover */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowFormatMenu((v) => !v);
-                setShowHighlightMenu(false);
-                setShowExportMenu(false);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl text-zinc-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
-              title="Gaya Teks (Aa)"
-            >
-              <Type className="w-3.5 h-3.5" />
-              <span>Aa</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-            {showFormatMenu && (
-              <div className="absolute left-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    execFormat('formatBlock', '<h1>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-base font-bold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Heading1 className="w-4 h-4 text-zinc-500" /> Judul
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    execFormat('formatBlock', '<h2>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Heading2 className="w-4 h-4 text-zinc-500" /> Subjudul
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    execFormat('formatBlock', '<p>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <FileText className="w-4 h-4 text-zinc-500" /> Paragraf Biasa
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    execFormat('formatBlock', '<pre>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs font-mono text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Code className="w-4 h-4 text-zinc-500" /> Monospaced
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    execFormat('formatBlock', '<blockquote>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-sm italic text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Quote className="w-4 h-4 text-zinc-500" /> Kutipan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    insertHtmlAtCursor('<hr /><p><br></p>');
-                    setShowFormatMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Minus className="w-4 h-4 text-zinc-500" /> Garis Pemisah
-                </button>
-              </div>
-            )}
-          </div>
+    <div className="relative flex flex-col h-full bg-transparent overflow-hidden">
+      {/* Contextual Floating Refractive Glass Formatting Toolbar */}
+      <div className="sticky top-0 z-30 px-3 sm:px-4 pt-3 pb-1 pointer-events-none shrink-0">
+        <div className="pointer-events-auto relative">
+          <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 rounded-2xl glass-refractive overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Aa Style Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFormatMenu((v) => !v);
+                  setShowHighlightMenu(false);
+                  setShowExportMenu(false);
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap ${
+                  showFormatMenu
+                    ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                    : 'text-zinc-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10'
+                }`}
+                title="Gaya Teks (Aa)"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Aa</span>
+                <ChevronDown className="w-3 h-3 opacity-60" />
+              </button>
 
           <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
 
@@ -566,40 +506,23 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             <Strikethrough className="w-3.5 h-3.5" />
           </button>
 
-          {/* Highlight Swatch Popover */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowHighlightMenu((v) => !v);
-                setShowFormatMenu(false);
-                setShowExportMenu(false);
-              }}
-              className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors"
-              title="Stabilo Teks"
-            >
-              <Highlighter className="w-3.5 h-3.5" />
-            </button>
-            {showHighlightMenu && (
-              <div className="absolute left-0 top-full mt-2 flex items-center gap-2 p-2.5 rounded-2xl glass-float z-40">
-                {HIGHLIGHT_SWATCHES.map((sw) => (
-                  <button
-                    key={sw.label}
-                    type="button"
-                    onClick={() => {
-                      execFormat('hiliteColor', sw.color);
-                      setShowHighlightMenu(false);
-                    }}
-                    title={sw.label}
-                    className="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600 transition-transform hover:scale-110 flex items-center justify-center text-[10px]"
-                    style={{ backgroundColor: sw.color === 'transparent' ? undefined : sw.color }}
-                  >
-                    {sw.color === 'transparent' ? '×' : ''}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Highlight Swatch Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowHighlightMenu((v) => !v);
+              setShowFormatMenu(false);
+              setShowExportMenu(false);
+            }}
+            className={`p-1.5 rounded-xl transition-colors ${
+              showHighlightMenu
+                ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                : 'text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10'
+            }`}
+            title="Stabilo Teks"
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+          </button>
 
           <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
 
@@ -690,10 +613,10 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             onClick={() =>
               onChange((prev) => ({ ...prev, serifFont: !prev.serifFont, updatedAt: Date.now() }))
             }
-            className={`px-2 py-1 text-xs rounded-md transition-colors whitespace-nowrap ${
+            className={`px-2 py-1 text-xs rounded-lg transition-colors whitespace-nowrap ${
               doc.serifFont
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-serif'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
+                ? 'bg-amber-500/18 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500/30 font-serif'
+                : 'text-zinc-600 dark:text-zinc-400 hover:bg-white/50 dark:hover:bg-white/10'
             }`}
             title="Ganti Font Editorial Serif / Sans"
           >
@@ -737,61 +660,152 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             {doc.lockedPinHash ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
           </button>
 
-          {/* Export Menu */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowExportMenu((v) => !v);
-                setShowFormatMenu(false);
-                setShowHighlightMenu(false);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Ekspor</span>
-            </button>
-            {showExportMenu && (
-              <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    exportRichDocToWord(doc);
-                    setShowExportMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <FileText className="w-3.5 h-3.5 text-blue-600" /> Word (.doc)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    exportRichDocToMarkdown(doc);
-                    setShowExportMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Code className="w-3.5 h-3.5 text-zinc-500" /> Markdown (.md)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    printRichDocToPdf(doc);
-                    setShowExportMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <Printer className="w-3.5 h-3.5 text-amber-600" /> Cetak / Simpan PDF
-                </button>
-              </div>
-            )}
+          {/* Export Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowExportMenu((v) => !v);
+              setShowFormatMenu(false);
+              setShowHighlightMenu(false);
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap ${
+              showExportMenu
+                ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                : 'glass-tile text-zinc-800 dark:text-zinc-100'
+            }`}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Ekspor</span>
+          </button>
+        </div>
           </div>
+
+          {/* Unclipped Popovers anchored to toolbar wrapper */}
+          {showFormatMenu && (
+            <div className="absolute left-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
+              <button
+                type="button"
+                onClick={() => {
+                  execFormat('formatBlock', '<h1>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-base font-bold text-zinc-900 dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Heading1 className="w-4 h-4 text-zinc-500" /> Judul
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  execFormat('formatBlock', '<h2>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Heading2 className="w-4 h-4 text-zinc-500" /> Subjudul
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  execFormat('formatBlock', '<p>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-sm text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <FileText className="w-4 h-4 text-zinc-500" /> Paragraf Biasa
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  execFormat('formatBlock', '<pre>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-mono text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Code className="w-4 h-4 text-zinc-500" /> Monospaced
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  execFormat('formatBlock', '<blockquote>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-sm italic text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Quote className="w-4 h-4 text-zinc-500" /> Kutipan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  insertHtmlAtCursor('<hr /><p><br></p>');
+                  setShowFormatMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-sm text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Minus className="w-4 h-4 text-zinc-500" /> Garis Pemisah
+              </button>
+            </div>
+          )}
+
+          {showHighlightMenu && (
+            <div className="absolute left-24 sm:left-32 top-full mt-2 flex items-center gap-2 p-2.5 rounded-2xl glass-float z-40">
+              {HIGHLIGHT_SWATCHES.map((sw) => (
+                <button
+                  key={sw.label}
+                  type="button"
+                  onClick={() => {
+                    execFormat('hiliteColor', sw.color);
+                    setShowHighlightMenu(false);
+                  }}
+                  title={sw.label}
+                  className="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600 transition-transform hover:scale-110 flex items-center justify-center text-[10px]"
+                  style={{ backgroundColor: sw.color === 'transparent' ? undefined : sw.color }}
+                >
+                  {sw.color === 'transparent' ? '×' : ''}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showExportMenu && (
+            <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
+              <button
+                type="button"
+                onClick={() => {
+                  exportRichDocToWord(doc);
+                  setShowExportMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Word (.doc)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportRichDocToMarkdown(doc);
+                  setShowExportMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Code className="w-3.5 h-3.5 text-zinc-500" /> Markdown (.md)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  printRichDocToPdf(doc);
+                  setShowExportMenu(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
+              >
+                <Printer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Cetak / Simpan PDF
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Inline Wiki-Link Picker Bar */}
       {showLinkPicker && (
-        <div className="px-5 sm:px-8 py-3 bg-amber-500/10 border-b glass-divider flex flex-wrap items-center gap-2.5">
+        <div className="mx-3 sm:mx-4 mt-2 px-4 py-2.5 rounded-2xl glass-float flex flex-wrap items-center gap-2.5 z-10">
           <span className="text-xs font-semibold text-amber-900 dark:text-amber-300">
             Tautkan ke dokumen:
           </span>
@@ -828,9 +842,9 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
         </div>
       )}
 
-      {/* Main Airy Writing Surface */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 py-8 sm:py-12">
-        <div className="max-w-[780px] mx-auto">
+      {/* Main Airy Writing Surface (pulls up under floating refractive glass bar) */}
+      <div className="flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 -mt-[56px] pt-[88px] pb-16">
+        <div className="max-w-[760px] mx-auto">
           {/* Quiet centered metadata line */}
           <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-6 tabular-nums">
             <span>Diubah {formattedDate}</span>
@@ -839,7 +853,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             {doc.sourceFileName && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-blue-600 dark:text-blue-400">
+                <span className="text-amber-700 dark:text-amber-400">
                   Sumber: {doc.sourceFileName}
                 </span>
               </>
@@ -992,7 +1006,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
               <button
                 type="button"
                 onClick={addTask}
-                className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity flex items-center gap-1.5 whitespace-nowrap"
+                className="px-4 py-2.5 text-xs font-semibold rounded-xl glass-tile text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" /> Tambah
               </button>

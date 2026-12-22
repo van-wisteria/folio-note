@@ -132,14 +132,14 @@ export default function App() {
   const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title'>('updated');
 
   const [isDesktopXl, setIsDesktopXl] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1440 : true
   );
   const [isTabletUp, setIsTabletUp] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
 
   const [showSidebar, setShowSidebar] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1440 : false
   );
   const [showListColumn, setShowListColumn] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
@@ -149,7 +149,7 @@ export default function App() {
 
   useEffect(() => {
     const handleResize = () => {
-      const xl = window.innerWidth >= 1280;
+      const xl = window.innerWidth >= 1440;
       const lg = window.innerWidth >= 1024;
       setIsDesktopXl(xl);
       setIsTabletUp(lg);
@@ -659,7 +659,7 @@ export default function App() {
       )}
 
       {/* Quick Create Actions */}
-      <div className="grid grid-cols-2 gap-2.5 mb-6">
+      <div className="grid grid-cols-2 gap-2 mb-6">
         <button
           type="button"
           onClick={() => setNewDocModalType('note')}
@@ -673,51 +673,51 @@ export default function App() {
           onClick={() => setNewDocModalType('notebook')}
           className="glass-tile flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-semibold text-zinc-800 dark:text-zinc-100 whitespace-nowrap cursor-pointer"
         >
-          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
           <span>Notebook</span>
         </button>
       </div>
 
-      {/* Library Core Views */}
+      {/* Library Core Views (Unified calm neutral + single amber active accent) */}
       <nav className="space-y-1 mb-7" aria-label="Pustaka dokumen">
         <SidebarItem
           active={nav.type === 'all' && selectedTags.length === 0}
-          icon={<FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+          icon={<FileText className={`w-4 h-4 ${nav.type === 'all' && selectedTags.length === 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Semua Dokumen"
           count={counts.all}
           onClick={() => selectNav({ type: 'all' })}
         />
         <SidebarItem
           active={nav.type === 'quick'}
-          icon={<Zap className="w-4 h-4 text-amber-500" />}
+          icon={<Zap className={`w-4 h-4 ${nav.type === 'quick' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Catatan Kilat"
           count={counts.quick}
           onClick={() => selectNav({ type: 'quick' })}
         />
         <SidebarItem
           active={nav.type === 'canvas'}
-          icon={<BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+          icon={<BookOpen className={`w-4 h-4 ${nav.type === 'canvas' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Notebook & PDF"
           count={counts.canvas}
           onClick={() => selectNav({ type: 'canvas' })}
         />
         <SidebarItem
           active={nav.type === 'pinned'}
-          icon={<Pin className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+          icon={<Pin className={`w-4 h-4 ${nav.type === 'pinned' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Disematkan"
           count={counts.pinned}
           onClick={() => selectNav({ type: 'pinned' })}
         />
         <SidebarItem
           active={nav.type === 'study'}
-          icon={<GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+          icon={<GraduationCap className={`w-4 h-4 ${nav.type === 'study' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Study Sets"
           count={counts.decks}
           onClick={() => selectNav({ type: 'study' }, false)}
         />
         <SidebarItem
           active={nav.type === 'trash'}
-          icon={<Trash2 className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />}
+          icon={<Trash2 className={`w-4 h-4 ${nav.type === 'trash' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400'}`} />}
           label="Baru Dihapus"
           count={counts.trash}
           onClick={() => selectNav({ type: 'trash' })}
@@ -813,7 +813,7 @@ export default function App() {
             />
             <button
               type="submit"
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors"
             >
               +
             </button>
@@ -1009,7 +1009,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setNewDocModalType('note')}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors"
               >
                 Buat Catatan Pertama
               </button>
@@ -1074,7 +1074,13 @@ export default function App() {
                                 </button>
                               </>
                             ) : (
-                              <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
+                              <div
+                                className={`flex items-center gap-0.5 transition-opacity ${
+                                  selected
+                                    ? 'opacity-100'
+                                    : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100'
+                                }`}
+                              >
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1278,13 +1284,15 @@ export default function App() {
               <div
                 key={tabId}
                 onClick={() => openDocument(tabId)}
-                className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer max-w-[200px] shrink-0 transition-all duration-150 ${
+                className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer max-w-[210px] shrink-0 transition-all duration-150 ${
                   isActive
-                    ? 'bg-white/85 dark:bg-white/[0.14] text-zinc-900 dark:text-zinc-50 shadow-xs'
+                    ? 'bg-white/90 dark:bg-white/[0.16] text-zinc-950 dark:text-white font-semibold shadow-sm ring-1 ring-amber-500/35'
                     : 'text-zinc-600 dark:text-zinc-400 hover:bg-white/45 dark:hover:bg-white/[0.07]'
                 }`}
               >
-                <span className="shrink-0 opacity-75">{docKindIcon(tabDoc.kind, 'w-3.5 h-3.5')}</span>
+                <span className={`shrink-0 ${isActive ? 'text-amber-600 dark:text-amber-400' : 'opacity-70'}`}>
+                  {docKindIcon(tabDoc.kind, 'w-3.5 h-3.5')}
+                </span>
                 <span className="truncate">{tabDoc.title}</span>
                 <button
                   type="button"
@@ -1307,7 +1315,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* Zone 3: Timer, Primary Import Action & Theme Toggle */}
+        {/* Zone 3: Timer, Quiet Glass Import Action & Theme Toggle */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="hidden sm:block">
             <PomodoroTimer />
@@ -1316,11 +1324,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="glass-tile flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Impor PDF, PPTX, DOCX, MD, atau TXT"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Impor File</span>
-            <span className="sm:hidden">Impor</span>
+            <span className="hidden sm:inline">Impor</span>
           </button>
           <input
             ref={fileInputRef}
@@ -1405,7 +1413,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setNewDocModalType('note')}
-                      className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity cursor-pointer"
+                      className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors cursor-pointer"
                     >
                       Catatan Baru
                     </button>
