@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Crop,
   Download,
   Eraser,
   Eye,
@@ -57,6 +58,7 @@ import type {
   TapeStrip,
   WorkspaceDoc,
 } from '../types/workspace';
+import { ImageEditorModal } from './ImageEditorModal';
 import {
   drawShape,
   drawStroke,
@@ -166,6 +168,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
   const [zoomBox, setZoomBox] = useState({ x: 80, y: 120, w: 320, h: 110 });
   const [exporting, setExporting] = useState(false);
   const [newOutlineTitle, setNewOutlineTitle] = useState('');
+  const [editingImageId, setEditingImageId] = useState<string | null>(null);
 
   // Active layer
   const [activeLayerId, setActiveLayerId] = useState<string>('');
@@ -1711,6 +1714,19 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                         images: p.images.filter((item) => item.id !== im.id),
                       }))
                     }
+                    extraControls={
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingImageId(im.id);
+                        }}
+                        className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-white/95 dark:bg-zinc-900/95 text-zinc-800 dark:text-zinc-100 shadow-sm hover:bg-amber-50 dark:hover:bg-zinc-800 cursor-pointer"
+                        title="Crop, Putar & Edit Gambar"
+                      >
+                        <Crop className="w-3 h-3" /> Edit
+                      </button>
+                    }
                   >
                     <img
                       src={im.src}
@@ -2689,6 +2705,31 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
           </div>
         </div>
       )}
+
+      {/* Image Crop, Rotate & Filter Editor Modal */}
+      {editingImageId && (() => {
+        const targetImg = activePage.images.find((im) => im.id === editingImageId);
+        if (!targetImg) return null;
+        return (
+          <ImageEditorModal
+            src={targetImg.src}
+            title={targetImg.alt || 'Edit Gambar'}
+            onClose={() => setEditingImageId(null)}
+            onSave={({ dataUrl, width, height }) => {
+              const ratio = width > 0 && height > 0 ? height / width : targetImg.height / targetImg.width;
+              const newW = targetImg.width;
+              const newH = Math.max(40, Math.round(newW * ratio));
+              mutateActivePage((p) => ({
+                ...p,
+                images: p.images.map((im) =>
+                  im.id === targetImg.id ? { ...im, src: dataUrl, width: newW, height: newH } : im
+                ),
+              }));
+              setEditingImageId(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 };

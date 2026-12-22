@@ -13,11 +13,18 @@ import { FOLDER_COLORS } from '../lib/paperTemplates';
 
 interface StudySetsViewProps {
   decks: StudyDeck[];
+  initialDeckId?: string | null;
   onChangeDecks: (updater: (prev: StudyDeck[]) => StudyDeck[]) => void;
 }
 
-export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDecks }) => {
-  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(decks[0]?.id || null);
+export const StudySetsView: React.FC<StudySetsViewProps> = ({
+  decks,
+  initialDeckId,
+  onChangeDecks,
+}) => {
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(
+    initialDeckId || decks[0]?.id || null
+  );
   const [studying, setStudying] = useState(false);
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -25,6 +32,15 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
   const [newDeckTitle, setNewDeckTitle] = useState('');
   const [newFront, setNewFront] = useState('');
   const [newBack, setNewBack] = useState('');
+
+  React.useEffect(() => {
+    if (initialDeckId) {
+      setSelectedDeckId(initialDeckId);
+      setStudying(false);
+      setCardIndex(0);
+      setFlipped(false);
+    }
+  }, [initialDeckId]);
 
   const activeDeck = decks.find((d) => d.id === selectedDeckId) || decks[0] || null;
 
@@ -112,7 +128,7 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
 
   return (
     <div className="flex flex-col h-full bg-transparent overflow-y-auto">
-      <div className="max-w-5xl w-full mx-auto px-5 sm:px-8 lg:px-12 py-8 sm:py-10">
+      <div className="max-w-5xl w-full mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-10 pb-28">
         <div className="flex flex-wrap items-center justify-between gap-5 pb-7 border-b glass-divider">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">

@@ -1,10 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
+  ArrowUp,
   Bold,
   CheckSquare,
   ChevronDown,
   ChevronRight,
   Code,
+  Crop,
   Download,
   FileText,
   Heading1,
@@ -32,6 +38,7 @@ import {
 import type { ChecklistTask, CollapsibleSection, WorkspaceDoc } from '../types/workspace';
 import { exportRichDocToMarkdown, exportRichDocToWord, printRichDocToPdf } from '../lib/documentIO';
 import { extractTagsFromText } from '../lib/storage';
+import { ImageEditorModal } from './ImageEditorModal';
 
 interface RichNoteEditorProps {
   doc: WorkspaceDoc;
@@ -135,8 +142,14 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
   onGenerateFlashcards,
 }) => {
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const lastDocIdRef = useRef<string>(doc.id);
+
+  // Active DOM elements for direct floating Table & Image controls
+  const activeTableRef = useRef<HTMLTableElement | null>(null);
+  const activeCellRef = useRef<HTMLTableCellElement | null>(null);
+  const selectedImgRef = useRef<HTMLImageElement | null>(null);
 
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
@@ -146,11 +159,67 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
   const [newTaskText, setNewTaskText] = useState('');
   const [mathHint, setMathHint] = useState<string | null>(null);
 
+  const [tableOverlay, setTableOverlay] = useState<{ top: number; left: number } | null>(null);
+  const [imgOverlay, setImgOverlay] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+    align: 'left' | 'center' | 'right';
+    pctWidth: number;
+  } | null>(null);
+  const [editingImgSrc, setEditingImgSrc] = useState<string | null>(null);
+
+  const updateOverlays = () => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+    const sRect = scroller.getBoundingClientRect();
+
+    if (activeTableRef.current && editorRef.current?.contains(activeTableRef.current)) {
+      const tRect = activeTableRef.current.getBoundingClientRect();
+      setTableOverlay({
+        top: tRect.top - sRect.top + scroller.scrollTop - 42,
+        left: Math.max(12, tRect.left - sRect.left + scroller.scrollLeft),
+      });
+    } else {
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      setTableOverlay(null);
+    }
+
+    if (selectedImgRef.current && editorRef.current?.contains(selectedImgRef.current)) {
+      const img = selectedImgRef.current;
+      const iRect = img.getBoundingClientRect();
+      const alignAttr = (img.getAttribute('data-align') as 'left' | 'center' | 'right') || 'left';
+      const wStyle = img.style.width;
+      const parentW = editorRef.current?.clientWidth || iRect.width || 1;
+      const pct = wStyle.endsWith('%')
+        ? parseInt(wStyle, 10)
+        : Math.min(100, Math.round((iRect.width / parentW) * 100));
+      setImgOverlay({
+        top: iRect.top - sRect.top + scroller.scrollTop,
+        left: iRect.left - sRect.left + scroller.scrollLeft,
+        width: iRect.width,
+        height: iRect.height,
+        align: alignAttr,
+        pctWidth: Number.isFinite(pct) ? pct : 100,
+      });
+    } else {
+      selectedImgRef.current = null;
+      setImgOverlay(null);
+    }
+  };
+
   // Sync contentEditable DOM only when switching documents
   useEffect(() => {
     if (editorRef.current && lastDocIdRef.current !== doc.id) {
       editorRef.current.innerHTML = doc.noteHtml || '';
       lastDocIdRef.current = doc.id;
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      selectedImgRef.current = null;
+      setTableOverlay(null);
+      setImgOverlay(null);
     }
   }, [doc.id, doc.noteHtml]);
 
@@ -159,6 +228,13 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
     if (editorRef.current && editorRef.current.innerHTML === '' && doc.noteHtml) {
       editorRef.current.innerHTML = doc.noteHtml;
     }
+  }, []);
+
+  // Re-sync overlay positions on window resize
+  useEffect(() => {
+    const onResize = () => updateOverlays();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const wordStats = useMemo(() => {
@@ -217,45 +293,221 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
     syncEditorHtml();
   };
 
-  const handleInsertTable = () => {
-    insertHtmlAtCursor(
-      `<table><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td>Isi data</td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table><p><br></p>`
-    );
+  const focusCell = (cell: HTMLTableCellElement | null) => {
+    if (!cell) return;
+    activeCellRef.current = cell;
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    requestAnimationFrame(updateOverlays);
   };
 
-  const handleTableAction = (action: 'addRow' | 'addCol') => {
-    const sel = window.getSelection();
-    if (!sel || !sel.anchorNode) return;
-    let el = sel.anchorNode.nodeType === Node.ELEMENT_NODE
-      ? (sel.anchorNode as HTMLElement)
-      : sel.anchorNode.parentElement;
-    const table = el?.closest('table');
-    if (!table) {
-      handleInsertTable();
+  const handleInsertTable = () => {
+    const id = `tbl-${Date.now()}`;
+    insertHtmlAtCursor(
+      `<table data-table-id="${id}"><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>`
+    );
+    requestAnimationFrame(() => {
+      const tbl = editorRef.current?.querySelector(`table[data-table-id="${id}"]`) as HTMLTableElement | null;
+      if (tbl) {
+        activeTableRef.current = tbl;
+        const firstCell = tbl.querySelector('th, td') as HTMLTableCellElement | null;
+        focusCell(firstCell);
+      }
+    });
+  };
+
+  const handleTableAction = (
+    action: 'addRow' | 'delRow' | 'addCol' | 'delCol' | 'toggleHeader' | 'deleteTable'
+  ) => {
+    const table = activeTableRef.current;
+    if (!table || !editorRef.current?.contains(table)) return;
+    const cell = activeCellRef.current && table.contains(activeCellRef.current)
+      ? activeCellRef.current
+      : (table.querySelector('td, th') as HTMLTableCellElement | null);
+    const row = cell?.parentElement as HTMLTableRowElement | null;
+    const colIdx = cell ? cell.cellIndex : 0;
+
+    if (action === 'deleteTable') {
+      table.remove();
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      setTableOverlay(null);
+      syncEditorHtml();
       return;
     }
+
     if (action === 'addRow') {
-      const tbody = table.querySelector('tbody') || table;
       const colCount = table.rows[0]?.cells.length || 3;
-      const row = document.createElement('tr');
+      const newRow = document.createElement('tr');
       for (let i = 0; i < colCount; i++) {
         const td = document.createElement('td');
         td.innerHTML = '<br>';
-        row.appendChild(td);
+        newRow.appendChild(td);
       }
-      tbody.appendChild(row);
-    } else if (action === 'addCol') {
-      Array.from(table.rows).forEach((row, rIdx) => {
-        const cell = document.createElement(rIdx === 0 && row.parentElement?.tagName === 'THEAD' ? 'th' : 'td');
-        cell.textContent = rIdx === 0 && row.parentElement?.tagName === 'THEAD' ? `Kolom ${row.cells.length + 1}` : '';
-        row.appendChild(cell);
-      });
+      if (row && row.parentElement?.tagName === 'TBODY') {
+        row.insertAdjacentElement('afterend', newRow);
+      } else {
+        const tbody = table.querySelector('tbody') || table;
+        tbody.appendChild(newRow);
+      }
+      syncEditorHtml();
+      focusCell(newRow.cells[Math.min(colIdx, newRow.cells.length - 1)] as HTMLTableCellElement);
+      return;
     }
+
+    if (action === 'delRow') {
+      const allRows = Array.from(table.rows);
+      if (allRows.length <= 1) {
+        table.remove();
+        activeTableRef.current = null;
+        activeCellRef.current = null;
+        setTableOverlay(null);
+      } else if (row) {
+        const nextFocus = (row.nextElementSibling || row.previousElementSibling) as HTMLTableRowElement | null;
+        row.remove();
+        if (nextFocus?.cells[0]) focusCell(nextFocus.cells[0] as HTMLTableCellElement);
+      }
+      syncEditorHtml();
+      requestAnimationFrame(updateOverlays);
+      return;
+    }
+
+    if (action === 'addCol') {
+      const insertAt = colIdx + 1;
+      Array.from(table.rows).forEach((r, rIdx) => {
+        const isHeader = r.parentElement?.tagName === 'THEAD' || (rIdx === 0 && r.cells[0]?.tagName === 'TH');
+        const newCell = document.createElement(isHeader ? 'th' : 'td');
+        newCell.innerHTML = isHeader ? `Kolom ${r.cells.length + 1}` : '<br>';
+        const refCell = r.cells[insertAt];
+        if (refCell) r.insertBefore(newCell, refCell);
+        else r.appendChild(newCell);
+      });
+      syncEditorHtml();
+      requestAnimationFrame(updateOverlays);
+      return;
+    }
+
+    if (action === 'delCol') {
+      const colCount = table.rows[0]?.cells.length || 0;
+      if (colCount <= 1) {
+        table.remove();
+        activeTableRef.current = null;
+        activeCellRef.current = null;
+        setTableOverlay(null);
+      } else {
+        Array.from(table.rows).forEach((r) => {
+          if (r.cells[colIdx]) r.deleteCell(colIdx);
+        });
+        activeCellRef.current = (table.rows[0]?.cells[Math.max(0, colIdx - 1)] as HTMLTableCellElement) || null;
+      }
+      syncEditorHtml();
+      requestAnimationFrame(updateOverlays);
+      return;
+    }
+
+    if (action === 'toggleHeader') {
+      const firstRow = table.rows[0];
+      if (!firstRow) return;
+      const currentlyHeader = firstRow.cells[0]?.tagName === 'TH';
+      const nextTag = currentlyHeader ? 'td' : 'th';
+      Array.from(firstRow.cells).forEach((c) => {
+        const replacement = document.createElement(nextTag);
+        replacement.innerHTML = c.innerHTML;
+        c.replaceWith(replacement);
+      });
+      syncEditorHtml();
+      requestAnimationFrame(updateOverlays);
+    }
+  };
+
+  const handleImageAlign = (align: 'left' | 'center' | 'right') => {
+    const img = selectedImgRef.current;
+    if (!img) return;
+    img.setAttribute('data-align', align);
+    img.style.display = 'block';
+    if (align === 'left') {
+      img.style.marginLeft = '0';
+      img.style.marginRight = 'auto';
+    } else if (align === 'center') {
+      img.style.marginLeft = 'auto';
+      img.style.marginRight = 'auto';
+    } else {
+      img.style.marginLeft = 'auto';
+      img.style.marginRight = '0';
+    }
+    syncEditorHtml();
+    requestAnimationFrame(updateOverlays);
+  };
+
+  const handleImageWidthPct = (pct: number) => {
+    const img = selectedImgRef.current;
+    if (!img) return;
+    img.style.width = `${pct}%`;
+    img.style.height = 'auto';
+    syncEditorHtml();
+    requestAnimationFrame(updateOverlays);
+  };
+
+  const handleImageMoveBlock = (dir: -1 | 1) => {
+    const img = selectedImgRef.current;
+    const editor = editorRef.current;
+    if (!img || !editor) return;
+    // Find direct block child inside editor containing img
+    let node: HTMLElement | null = img;
+    while (node && node.parentElement && node.parentElement !== editor) {
+      node = node.parentElement;
+    }
+    if (!node || !editor.contains(node)) return;
+    if (dir === -1 && node.previousElementSibling) {
+      editor.insertBefore(node, node.previousElementSibling);
+    } else if (dir === 1 && node.nextElementSibling) {
+      editor.insertBefore(node.nextElementSibling, node);
+    }
+    syncEditorHtml();
+    requestAnimationFrame(updateOverlays);
+  };
+
+  const handleDeleteSelectedImage = () => {
+    const img = selectedImgRef.current;
+    if (!img) return;
+    img.remove();
+    selectedImgRef.current = null;
+    setImgOverlay(null);
     syncEditorHtml();
   };
 
+  const startImageResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const img = selectedImgRef.current;
+    const editor = editorRef.current;
+    if (!img || !editor) return;
+    const startX = e.clientX;
+    const initWidth = img.getBoundingClientRect().width;
+    const maxWidth = editor.clientWidth;
+
+    const onMove = (me: PointerEvent) => {
+      const nextPx = Math.max(80, Math.min(maxWidth, initWidth + (me.clientX - startX)));
+      img.style.width = `${Math.round(nextPx)}px`;
+      img.style.height = 'auto';
+      updateOverlays();
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      syncEditorHtml();
+      updateOverlays();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    // Tab inside table moves to next cell
+    // Tab inside table moves to next cell (auto-adds row at end!)
     if (e.key === 'Tab') {
       const sel = window.getSelection();
       const cell = (
@@ -265,17 +517,17 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
       )?.closest('td, th') as HTMLTableCellElement | null;
       if (cell) {
         e.preventDefault();
-        const table = cell.closest('table');
+        const table = cell.closest('table') as HTMLTableElement | null;
         if (table) {
-          const allCells = Array.from(table.querySelectorAll('th, td'));
+          activeTableRef.current = table;
+          const allCells = Array.from(table.querySelectorAll('th, td')) as HTMLTableCellElement[];
           const idx = allCells.indexOf(cell);
           const next = allCells[e.shiftKey ? idx - 1 : idx + 1];
           if (next) {
-            const range = document.createRange();
-            range.selectNodeContents(next);
-            range.collapse(false);
-            sel?.removeAllRanges();
-            sel?.addRange(range);
+            focusCell(next);
+          } else if (!e.shiftKey) {
+            activeCellRef.current = cell;
+            handleTableAction('addRow');
           }
         }
       }
@@ -332,6 +584,30 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
         e.preventDefault();
         onNavigateDoc(targetId);
       }
+      return;
+    }
+
+    if (target.tagName === 'IMG') {
+      selectedImgRef.current = target as HTMLImageElement;
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      updateOverlays();
+      return;
+    } else {
+      selectedImgRef.current = null;
+      setImgOverlay(null);
+    }
+
+    const cell = target.closest('td, th') as HTMLTableCellElement | null;
+    const table = target.closest('table') as HTMLTableElement | null;
+    if (table && editorRef.current?.contains(table)) {
+      activeTableRef.current = table;
+      activeCellRef.current = cell;
+      updateOverlays();
+    } else {
+      activeTableRef.current = null;
+      activeCellRef.current = null;
+      setTableOverlay(null);
     }
   };
 
@@ -357,7 +633,17 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        insertHtmlAtCursor(`<img src="${reader.result}" alt="${file.name.replace(/"/g, '')}" /><p><br></p>`);
+        const imgId = `img-${Date.now()}`;
+        insertHtmlAtCursor(
+          `<p><img data-img-id="${imgId}" src="${reader.result}" alt="${file.name.replace(/"/g, '')}" style="width: 100%; height: auto; display: block;" /></p><p><br></p>`
+        );
+        requestAnimationFrame(() => {
+          const inserted = editorRef.current?.querySelector(`img[data-img-id="${imgId}"]`) as HTMLImageElement | null;
+          if (inserted) {
+            selectedImgRef.current = inserted;
+            updateOverlays();
+          }
+        });
       }
     };
     reader.readAsDataURL(file);
@@ -545,26 +831,11 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
           <button
             type="button"
             onClick={handleInsertTable}
-            className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors"
-            title="Sisipkan Tabel"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+            title="Sisipkan Tabel (klik sel untuk menu Baris/Kolom)"
           >
             <Table className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTableAction('addRow')}
-            className="px-2 py-1 text-[11px] font-medium rounded-md text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
-            title="Tambah Baris Tabel"
-          >
-            +Baris
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTableAction('addCol')}
-            className="px-2 py-1 text-[11px] font-medium rounded-md text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
-            title="Tambah Kolom Tabel"
-          >
-            +Kolom
+            <span className="hidden xl:inline text-xs font-medium">Tabel</span>
           </button>
 
           <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
@@ -843,7 +1114,173 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
       )}
 
       {/* Main Airy Writing Surface (pulls up under floating refractive glass bar) */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 -mt-[56px] pt-[88px] pb-16">
+      <div
+        ref={scrollContainerRef}
+        onScroll={updateOverlays}
+        className="relative flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 -mt-[56px] pt-[88px] pb-20"
+      >
+        {/* Floating Contextual Table Bar (never steals focus!) */}
+        {tableOverlay && (
+          <div
+            onMouseDown={(e) => e.preventDefault()}
+            className="absolute z-20 flex items-center gap-1 p-1 rounded-xl glass-float text-[11px] font-medium whitespace-nowrap"
+            style={{ top: Math.max(76, tableOverlay.top), left: tableOverlay.left }}
+          >
+            <button
+              type="button"
+              onClick={() => handleTableAction('addRow')}
+              className="px-2 py-1 rounded-lg hover:bg-amber-500/15 text-zinc-800 dark:text-zinc-100 cursor-pointer"
+              title="Tambah baris di bawah"
+            >
+              + Baris
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTableAction('delRow')}
+              className="px-2 py-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 cursor-pointer"
+              title="Hapus baris aktif"
+            >
+              − Baris
+            </button>
+            <div className="w-px h-4 bg-zinc-300/60 dark:bg-white/15" />
+            <button
+              type="button"
+              onClick={() => handleTableAction('addCol')}
+              className="px-2 py-1 rounded-lg hover:bg-amber-500/15 text-zinc-800 dark:text-zinc-100 cursor-pointer"
+              title="Tambah kolom di kanan"
+            >
+              + Kolom
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTableAction('delCol')}
+              className="px-2 py-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 cursor-pointer"
+              title="Hapus kolom aktif"
+            >
+              − Kolom
+            </button>
+            <div className="w-px h-4 bg-zinc-300/60 dark:bg-white/15" />
+            <button
+              type="button"
+              onClick={() => handleTableAction('toggleHeader')}
+              className="px-2 py-1 rounded-lg hover:bg-white/60 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-200 cursor-pointer"
+              title="Toggle baris header"
+            >
+              Header
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTableAction('deleteTable')}
+              className="p-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
+              title="Hapus tabel"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Floating Contextual Image Selection Frame + Resize Handle + Edit/Crop Bar */}
+        {imgOverlay && (
+          <div
+            className="pointer-events-none absolute z-20 rounded-[0.9rem] ring-2 ring-amber-500"
+            style={{
+              top: imgOverlay.top,
+              left: imgOverlay.left,
+              width: imgOverlay.width,
+              height: imgOverlay.height,
+            }}
+          >
+            {/* Top floating image action bar */}
+            <div
+              onMouseDown={(e) => e.preventDefault()}
+              className="pointer-events-auto absolute -top-11 left-0 flex items-center gap-0.5 p-1 rounded-xl glass-float text-[11px] font-medium whitespace-nowrap"
+            >
+              {[50, 75, 100].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => handleImageWidthPct(pct)}
+                  className={`px-1.5 py-1 rounded-lg cursor-pointer ${
+                    Math.abs(imgOverlay.pctWidth - pct) < 6
+                      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/50 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              ))}
+              <div className="w-px h-4 bg-zinc-300/60 dark:bg-white/15 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => handleImageAlign('left')}
+                className={`p-1 rounded-lg cursor-pointer ${imgOverlay.align === 'left' ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : 'text-zinc-600 dark:text-zinc-300'}`}
+                title="Rata Kiri"
+              >
+                <AlignLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleImageAlign('center')}
+                className={`p-1 rounded-lg cursor-pointer ${imgOverlay.align === 'center' ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : 'text-zinc-600 dark:text-zinc-300'}`}
+                title="Rata Tengah"
+              >
+                <AlignCenter className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleImageAlign('right')}
+                className={`p-1 rounded-lg cursor-pointer ${imgOverlay.align === 'right' ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : 'text-zinc-600 dark:text-zinc-300'}`}
+                title="Rata Kanan"
+              >
+                <AlignRight className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-zinc-300/60 dark:bg-white/15 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => handleImageMoveBlock(-1)}
+                className="p-1 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
+                title="Geser ke Atas"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleImageMoveBlock(1)}
+                className="p-1 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
+                title="Geser ke Bawah"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-zinc-300/60 dark:bg-white/15 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedImgRef.current) setEditingImgSrc(selectedImgRef.current.src);
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
+                title="Crop, Putar & Edit Warna"
+              >
+                <Crop className="w-3 h-3" /> Edit
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteSelectedImage}
+                className="p-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
+                title="Hapus Gambar"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Bottom-right direct drag-to-resize handle */}
+            <div
+              onPointerDown={startImageResize}
+              className="pointer-events-auto absolute -right-2 -bottom-2 w-4 h-4 rounded-full bg-amber-600 border-2 border-white shadow-md cursor-nwse-resize"
+              title="Seret untuk ubah ukuran"
+            />
+          </div>
+        )}
+
         <div className="max-w-[760px] mx-auto">
           {/* Quiet centered metadata line */}
           <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-6 tabular-nums">
@@ -1072,6 +1509,23 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Image Crop, Rotate & Filter Editor Modal */}
+      {editingImgSrc && (
+        <ImageEditorModal
+          src={editingImgSrc}
+          title="Edit & Crop Gambar"
+          onClose={() => setEditingImgSrc(null)}
+          onSave={({ dataUrl }) => {
+            if (selectedImgRef.current) {
+              selectedImgRef.current.src = dataUrl;
+              syncEditorHtml();
+              requestAnimationFrame(updateOverlays);
+            }
+            setEditingImgSrc(null);
+          }}
+        />
+      )}
     </div>
   );
 };
