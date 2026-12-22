@@ -136,11 +136,27 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
   const [stickyColor, setStickyColor] = useState<StickyNoteItem['color']>('yellow');
   const [tapeColor, setTapeColor] = useState(TAPE_COLORS[0]);
 
-  // UI panels & viewport
-  const [zoom, setZoom] = useState(isWhiteboard ? 0.85 : 0.92);
-  const [showNavigator, setShowNavigator] = useState(doc.pages.length > 1 && !isWhiteboard);
+  // UI panels & responsive viewport
+  const [zoom, setZoom] = useState(() => {
+    if (isWhiteboard) return 0.85;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return 0.48;
+    if (typeof window !== 'undefined' && window.innerWidth < 1200) return 0.72;
+    return 0.92;
+  });
+  const [isWideCanvas, setIsWideCanvas] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  const [showNavigator, setShowNavigator] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1280 && doc.pages.length > 1 && !isWhiteboard
+  );
   const [navTab, setNavTab] = useState<'pages' | 'bookmarks' | 'outline'>('pages');
   const [showLayers, setShowLayers] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setIsWideCanvas(window.innerWidth >= 1280);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [showStickers, setShowStickers] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showZoomWindow, setShowZoomWindow] = useState(false);
@@ -1098,19 +1114,19 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#ECECEF] dark:bg-[#121214] overflow-hidden">
-      {/* Primary Goodnotes Toolbar */}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-[#18181B] border-b border-zinc-200 dark:border-zinc-800 shrink-0 overflow-x-auto">
+    <div className="flex flex-col h-full bg-transparent overflow-hidden">
+      {/* Primary Floating Liquid Glass Toolbar */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white/35 dark:bg-white/[0.035] border-b glass-divider shrink-0 overflow-x-auto no-scrollbar">
         {/* Left Navigation & Undo/Redo */}
         <div className="flex items-center gap-1 shrink-0">
           {!isWhiteboard && (
             <button
               type="button"
               onClick={() => setShowNavigator((v) => !v)}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-2 rounded-xl transition-colors ${
                 showNavigator
-                  ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
               }`}
               title="Panel Halaman, Bookmark & Outline"
             >
@@ -1121,7 +1137,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             type="button"
             onClick={handleUndo}
             disabled={undoStack.length === 0}
-            className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
             title="Urungkan (Ctrl+Z)"
           >
             <Undo2 className="w-4 h-4" />
@@ -1130,7 +1146,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             type="button"
             onClick={handleRedo}
             disabled={redoStack.length === 0}
-            className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
             title="Ulangi (Ctrl+Shift+Z)"
           >
             <Redo2 className="w-4 h-4" />
@@ -1138,7 +1154,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         </div>
 
         {/* Center Main Tools */}
-        <div className="flex items-center gap-0.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 shrink-0">
+        <div className="flex items-center gap-0.5 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] shrink-0">
           {toolItems.map((t) => (
             <button
               key={t.id}
@@ -1174,7 +1190,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               <Sparkles className="w-4 h-4" />
             </button>
             {showStickers && (
-              <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-2xl p-3 z-50">
+              <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl glass-float p-3.5 z-50">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     Elemen & Stiker Belajar
@@ -1281,10 +1297,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
             {doc.lockedPinHash ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
           </button>
 
-          <div className="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 text-xs font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
+          <div className="flex items-center gap-0.5 px-2 py-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] text-xs font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.45, Math.round((z - 0.1) * 100) / 100))}
+              onClick={() => setZoom((z) => Math.max(0.35, Math.round((z - 0.1) * 100) / 100))}
               className="p-0.5 hover:text-zinc-950 dark:hover:text-white"
               title="Perkecil"
             >
@@ -1306,24 +1322,24 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               type="button"
               disabled={exporting}
               onClick={() => setShowExportMenu((v) => !v)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{exporting ? 'Mengekspor...' : 'Ekspor'}</span>
             </button>
             {showExportMenu && (
-              <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-xl p-1.5 z-50">
+              <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-50">
                 <button
                   type="button"
                   onClick={handleExportPdf}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
                 >
                   <FileDown className="w-3.5 h-3.5 text-rose-600" /> Semua Halaman (.pdf)
                 </button>
                 <button
                   type="button"
                   onClick={handleExportPng}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-blue-600" /> Halaman Ini (.png)
                 </button>
@@ -1333,8 +1349,8 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Secondary Contextual Tool Options Strip (Goodnotes Active Tool Bar) */}
-      <div className="flex items-center justify-between gap-3 px-4 py-1.5 bg-[#FAFAFB] dark:bg-[#151518] border-b border-zinc-200/80 dark:border-zinc-800/80 text-xs shrink-0 overflow-x-auto">
+      {/* Secondary Contextual Tool Options Strip */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2 bg-white/22 dark:bg-white/[0.02] border-b glass-divider text-xs shrink-0 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-3 shrink-0">
           {(tool === 'pen' || tool === 'pencil' || tool === 'shape') && (
             <>
@@ -1628,10 +1644,16 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
 
       {/* Main Workspace Body */}
       <div className="flex-1 flex min-h-0 relative">
-        {/* Left Collapsible Page Navigator / Bookmarks / Outlines */}
+        {/* Left Collapsible Page Navigator / Bookmarks / Outlines (floating overlay on < xl) */}
         {showNavigator && !isWhiteboard && (
-          <div className="w-56 shrink-0 bg-white dark:bg-[#18181B] border-r border-zinc-200 dark:border-zinc-800 flex flex-col">
-            <div className="grid grid-cols-3 gap-1 p-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div
+            className={`${
+              isWideCanvas
+                ? 'w-58 shrink-0 border-r glass-divider bg-white/25 dark:bg-white/[0.025]'
+                : 'absolute left-3 top-3 bottom-3 z-30 w-60 rounded-2xl glass-float overflow-hidden'
+            } flex flex-col`}
+          >
+            <div className="grid grid-cols-3 gap-1 p-2.5 border-b glass-divider">
               {(['pages', 'bookmarks', 'outline'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -1903,11 +1925,11 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         <div
           ref={viewportRef}
           className={`flex-1 overflow-auto relative flex ${
-            isWhiteboard ? 'items-start justify-start p-6' : 'items-start justify-center p-6 md:p-10'
+            isWhiteboard ? 'items-start justify-start p-5 sm:p-8' : 'items-start justify-center p-5 sm:p-8 lg:p-12'
           }`}
         >
           <div
-            className="relative shadow-lg rounded-xs shrink-0 select-none"
+            className="relative shadow-2xl rounded-md shrink-0 select-none ring-1 ring-black/5 dark:ring-white/10"
             style={{
               width: activePage.width * zoom,
               height: activePage.height * zoom,
@@ -2458,9 +2480,15 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Right Floating Layers Panel */}
+        {/* Right Floating Layers Panel (floating overlay on < xl) */}
         {showLayers && (
-          <div className="w-60 shrink-0 bg-white dark:bg-[#18181B] border-l border-zinc-200 dark:border-zinc-800 flex flex-col p-3">
+          <div
+            className={`${
+              isWideCanvas
+                ? 'w-60 shrink-0 border-l glass-divider bg-white/25 dark:bg-white/[0.025]'
+                : 'absolute right-3 top-3 bottom-3 z-30 w-64 rounded-2xl glass-float overflow-hidden'
+            } flex flex-col p-3.5`}
+          >
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                 Lapisan (Layers)
@@ -2530,14 +2558,14 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
         )}
       </div>
 
-      {/* Goodnotes Docked Zoom Window Writing Deck */}
+      {/* Docked Liquid Glass Zoom Window Writing Deck */}
       {showZoomWindow && (
-        <div className="h-44 shrink-0 bg-white dark:bg-[#18181B] border-t-2 border-blue-600 flex flex-col">
-          <div className="flex items-center justify-between px-4 py-1.5 bg-blue-50/70 dark:bg-blue-950/30 border-b border-zinc-200 dark:border-zinc-800 text-xs">
-            <span className="font-semibold text-blue-800 dark:text-blue-300">
-              Zoom Window — Tulis presisi di area diperbesar ini
+        <div className="h-44 shrink-0 glass-strong border-t border-blue-500/40 flex flex-col rounded-b-3xl overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2 bg-blue-500/10 border-b glass-divider text-xs">
+            <span className="font-semibold text-blue-800 dark:text-blue-200 truncate">
+              Zoom Window — Tulis presisi di area diperbesar
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() =>
@@ -2546,7 +2574,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     x: Math.min(activePage.width - prev.w, prev.x + 120),
                   }))
                 }
-                className="px-2 py-0.5 rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium"
+                className="px-2.5 py-1 rounded-lg glass-tile text-[11px] font-medium"
               >
                 Geser Kanan →
               </button>
@@ -2559,20 +2587,20 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
                     y: Math.min(activePage.height - prev.h, prev.y + 60),
                   }))
                 }
-                className="px-2 py-0.5 rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium"
+                className="px-2.5 py-1 rounded-lg glass-tile text-[11px] font-medium"
               >
                 Baris Baru ↵
               </button>
               <button
                 type="button"
                 onClick={() => setShowZoomWindow(false)}
-                className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                className="text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white font-medium"
               >
                 Tutup
               </button>
             </div>
           </div>
-          <div className="flex-1 flex items-center justify-center p-2 bg-zinc-100 dark:bg-zinc-950 overflow-hidden">
+          <div className="flex-1 flex items-center justify-center p-3 overflow-hidden">
             <canvas
               ref={zoomCanvasRef}
               width={640}
@@ -2580,7 +2608,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = ({
               onPointerDown={(e) => handleZoomCanvasPointer('down', e)}
               onPointerMove={(e) => handleZoomCanvasPointer('move', e)}
               onPointerUp={(e) => handleZoomCanvasPointer('up', e)}
-              className="h-full max-w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white shadow-inner touch-none cursor-crosshair"
+              className="h-full max-w-full rounded-xl border glass-divider bg-white shadow-inner touch-none cursor-crosshair"
             />
           </div>
         </div>

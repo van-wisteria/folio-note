@@ -111,38 +111,38 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
   };
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-[#19191C] overflow-y-auto">
-      <div className="max-w-5xl w-full mx-auto px-6 md:px-10 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800">
+    <div className="flex flex-col h-full bg-transparent overflow-y-auto">
+      <div className="max-w-5xl w-full mx-auto px-5 sm:px-8 lg:px-12 py-8 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-5 pb-7 border-b glass-divider">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               Study Sets & Flashcards
             </h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1.5">
               Latihan hafalan aktif (Active Recall) langsung dari catatan dan materi kuliah kamu.
             </p>
           </div>
-          <form onSubmit={createDeck} className="flex items-center gap-2">
+          <form onSubmit={createDeck} className="flex items-center gap-2 w-full sm:w-auto">
             <input
               type="text"
               value={newDeckTitle}
               onChange={(e) => setNewDeckTitle(e.target.value)}
               placeholder="Nama dek belajar baru..."
-              className="px-3 py-2 text-xs rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="flex-1 sm:w-56 px-3.5 py-2.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
             />
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" /> Buat Dek
             </button>
           </form>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
           {/* Deck Selector Column */}
-          <div className="lg:col-span-4 space-y-2">
-            <h2 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
+          <div className="lg:col-span-4 space-y-2.5">
+            <h2 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-3">
               Daftar Dek ({decks.length})
             </h2>
             {decks.map((deck) => {
@@ -156,10 +156,10 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                     setCardIndex(0);
                     setFlipped(false);
                   }}
-                  className={`group p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                  className={`group p-4 rounded-2xl cursor-pointer transition-all duration-150 ${
                     activeDeck?.id === deck.id
-                      ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-500/10'
-                      : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                      ? 'bg-white/75 dark:bg-white/[0.11] ring-1 ring-amber-500/40 shadow-sm'
+                      : 'glass-tile'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -195,11 +195,11 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
           {/* Active Deck Stage */}
           <div className="lg:col-span-8">
             {!activeDeck ? (
-              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500">
+              <div className="rounded-3xl glass-tile p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Pilih atau buat dek belajar untuk mulai latihan flashcard.
               </div>
             ) : studying && activeDeck.cards.length > 0 ? (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
@@ -217,12 +217,12 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                 <button
                   type="button"
                   onClick={() => setFlipped((f) => !f)}
-                  className="w-full min-h-[260px] rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 p-8 flex flex-col items-center justify-center text-center transition-colors hover:border-amber-500"
+                  className="w-full min-h-[300px] rounded-3xl glass p-8 sm:p-12 flex flex-col items-center justify-center text-center transition-all hover:scale-[1.005] cursor-pointer"
                 >
-                  <span className="text-xs font-medium text-zinc-400 mb-3">
+                  <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-4">
                     {flipped ? 'Jawaban (Klik untuk balik)' : 'Pertanyaan (Klik untuk lihat jawaban)'}
                   </span>
-                  <p className="text-lg md:text-xl font-medium text-zinc-900 dark:text-zinc-100 max-w-lg leading-relaxed whitespace-pre-wrap">
+                  <p className="text-xl sm:text-2xl font-medium text-zinc-900 dark:text-zinc-50 max-w-lg leading-relaxed whitespace-pre-wrap">
                     {flipped ? activeDeck.cards[cardIndex].back : activeDeck.cards[cardIndex].front}
                   </p>
                 </button>
@@ -275,10 +275,10 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                 {/* Add Card Form */}
                 <form
                   onSubmit={addCard}
-                  className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800"
+                  className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 rounded-3xl glass-tile"
                 >
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
                       Sisi Depan (Pertanyaan / Istilah)
                     </label>
                     <textarea
@@ -286,11 +286,11 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                       onChange={(e) => setNewFront(e.target.value)}
                       rows={2}
                       placeholder="Contoh: Apa rumus hukum Ohm?"
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-500 mb-1">
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
                       Sisi Belakang (Jawaban)
                     </label>
                     <textarea
@@ -298,13 +298,13 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                       onChange={(e) => setNewBack(e.target.value)}
                       rows={2}
                       placeholder="Contoh: V = I × R"
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
                     />
                   </div>
                   <div className="md:col-span-2 flex justify-end">
                     <button
                       type="submit"
-                      className="flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold"
                     >
                       <Plus className="w-3.5 h-3.5" /> Tambah Kartu
                     </button>
@@ -312,11 +312,11 @@ export const StudySetsView: React.FC<StudySetsViewProps> = ({ decks, onChangeDec
                 </form>
 
                 {/* Cards List */}
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {activeDeck.cards.map((card, i) => (
                     <div
                       key={card.id}
-                      className="group p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-start justify-between gap-4"
+                      className="group p-5 rounded-2xl glass-tile flex items-start justify-between gap-4"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
                         <div>

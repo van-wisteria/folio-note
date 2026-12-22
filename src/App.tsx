@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  ChevronLeft,
   Copy,
   FileSpreadsheet,
   FileText,
@@ -123,14 +124,40 @@ export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceState>(() => createStarterWorkspace());
   const [hydrated, setHydrated] = useState(false);
 
-  // Navigation & UI layout
+  // Navigation & responsive layout
   const [nav, setNav] = useState<NavFilter>({ type: 'all' });
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'gallery'>('list');
   const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title'>('updated');
-  const [showSidebar, setShowSidebar] = useState(true);
-  const [showListColumn, setShowListColumn] = useState(true);
+
+  const [isDesktopXl, setIsDesktopXl] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  const [isTabletUp, setIsTabletUp] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  const [showSidebar, setShowSidebar] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  const [showListColumn, setShowListColumn] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  // On narrow screens (< lg), tracks whether the list view or the active doc stage is displayed
+  const [mobilePane, setMobilePane] = useState<'list' | 'editor'>('editor');
+
+  useEffect(() => {
+    const handleResize = () => {
+      const xl = window.innerWidth >= 1280;
+      const lg = window.innerWidth >= 1024;
+      setIsDesktopXl(xl);
+      setIsTabletUp(lg);
+      if (!xl) setShowSidebar(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Multi-tab workspace
   const [openTabIds, setOpenTabIds] = useState<string[]>(['doc-welcome-note', 'doc-cornell-notebook']);
@@ -188,7 +215,6 @@ export default function App() {
     let active = true;
     loadWorkspaceState().then((loaded) => {
       if (!active) return;
-      // Purge trash items older than 30 days automatically
       const cutoff = Date.now() - THIRTY_DAYS_MS;
       const cleaned: WorkspaceState = {
         ...loaded,
@@ -255,12 +281,10 @@ export default function App() {
       }
     }
 
-    // Multi-tag intersection filter
     if (selectedTags.length > 0 && !isTrash) {
       list = list.filter((d) => selectedTags.every((t) => d.tags.includes(t)));
     }
 
-    // Full-text search (title, note body, tasks, tags, PDF/PPTX extracted text)
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       list = list.filter((d) => {
@@ -284,7 +308,7 @@ export default function App() {
     });
   }, [workspace.docs, workspace.smartFolders, nav, selectedTags, searchQuery, sortBy]);
 
-  // Apple Notes chronological sections (Pinned, Today, Previous 7 Days, Older)
+  // Chronological groups
   const groupedDocs = useMemo(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -320,7 +344,18 @@ export default function App() {
     setActiveDocId(docId);
     setOpenTabIds((prev) => (prev.includes(docId) ? prev : [...prev.slice(-7), docId]));
     setNav((prev) => (prev.type === 'study' ? { type: 'all' } : prev));
+    setMobilePane('editor');
   }, []);
+
+  const selectNav = useCallback(
+    (nextNav: NavFilter, clearTags = true) => {
+      setNav(nextNav);
+      if (clearTags) setSelectedTags([]);
+      if (!isDesktopXl) setShowSidebar(false);
+      if (!isTabletUp && nextNav.type !== 'study') setMobilePane('list');
+    },
+    [isDesktopXl, isTabletUp]
+  );
 
   const closeTab = (docId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -390,6 +425,7 @@ export default function App() {
     setWorkspace((prev) => ({ ...prev, docs: [newDoc, ...prev.docs] }));
     setNewDocModalType(null);
     openDocument(newDoc.id);
+    if (!isDesktopXl) setShowSidebar(false);
     showToast(`${docKindLabel(newDoc.kind)} "${newDoc.title}" berhasil dibuat.`);
   };
 
@@ -485,7 +521,7 @@ export default function App() {
     setWorkspace((prev) => ({ ...prev, folders: [...prev.folders, folder] }));
     setNewFolderName('');
     setCreatingFolder(false);
-    setNav({ type: 'folder', id: folder.id });
+    selectNav({ type: 'folder', id: folder.id });
   };
 
   const handleCreateSmartFolder = (e: React.FormEvent) => {
@@ -503,13 +539,12 @@ export default function App() {
     setNewSmartName('');
     setNewSmartTag('');
     setCreatingSmart(false);
-    setNav({ type: 'smart', id: sf.id });
+    selectNav({ type: 'smart', id: sf.id });
   };
 
   // Generate Flashcards Deck directly from a Rich Note / DOCX
   const handleGenerateFlashcardsFromNote = (doc: WorkspaceDoc) => {
     const cards: StudyDeck['cards'] = [];
-    // Extract from collapsible sections
     for (const sec of doc.sections) {
       if (sec.heading.trim() && sec.content.trim()) {
         cards.push({
@@ -520,7 +555,6 @@ export default function App() {
         });
       }
     }
-    // Extract from HTML headings + following paragraphs or table rows
     const parser = new DOMParser();
     const parsed = parser.parseFromString(doc.noteHtml || '', 'text/html');
     parsed.querySelectorAll('h1, h2, h3').forEach((h) => {
@@ -534,7 +568,6 @@ export default function App() {
         });
       }
     });
-    // Fallback to checklist items
     if (cards.length === 0 && doc.tasks.length > 0) {
       doc.tasks.slice(0, 6).forEach((t) => {
         cards.push({
@@ -602,9 +635,576 @@ export default function App() {
     activeDoc && activeDoc.lockedPinHash && !unlockedDocIds.has(activeDoc.id)
   );
 
+  // Sidebar content reused between desktop docked column and responsive glass drawer
+  const sidebarContent = (
+    <div className="flex flex-col h-full overflow-y-auto p-4 sm:p-5 select-none">
+      {/* Header inside drawer for smaller screens */}
+      {!isDesktopXl && (
+        <div className="flex items-center justify-between mb-5 pb-3 border-b glass-divider">
+          <span
+            className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            FolioNote
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowSidebar(false)}
+            className="p-2 rounded-xl text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/50 dark:hover:bg-white/10 transition-colors"
+            aria-label="Tutup menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Quick Create Actions */}
+      <div className="grid grid-cols-2 gap-2.5 mb-6">
+        <button
+          type="button"
+          onClick={() => setNewDocModalType('note')}
+          className="glass-tile flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-semibold text-zinc-800 dark:text-zinc-100 whitespace-nowrap cursor-pointer"
+        >
+          <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Catatan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setNewDocModalType('notebook')}
+          className="glass-tile flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-semibold text-zinc-800 dark:text-zinc-100 whitespace-nowrap cursor-pointer"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          <span>Notebook</span>
+        </button>
+      </div>
+
+      {/* Library Core Views */}
+      <nav className="space-y-1 mb-7" aria-label="Pustaka dokumen">
+        <SidebarItem
+          active={nav.type === 'all' && selectedTags.length === 0}
+          icon={<FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+          label="Semua Dokumen"
+          count={counts.all}
+          onClick={() => selectNav({ type: 'all' })}
+        />
+        <SidebarItem
+          active={nav.type === 'quick'}
+          icon={<Zap className="w-4 h-4 text-amber-500" />}
+          label="Catatan Kilat"
+          count={counts.quick}
+          onClick={() => selectNav({ type: 'quick' })}
+        />
+        <SidebarItem
+          active={nav.type === 'canvas'}
+          icon={<BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+          label="Notebook & PDF"
+          count={counts.canvas}
+          onClick={() => selectNav({ type: 'canvas' })}
+        />
+        <SidebarItem
+          active={nav.type === 'pinned'}
+          icon={<Pin className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+          label="Disematkan"
+          count={counts.pinned}
+          onClick={() => selectNav({ type: 'pinned' })}
+        />
+        <SidebarItem
+          active={nav.type === 'study'}
+          icon={<GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+          label="Study Sets"
+          count={counts.decks}
+          onClick={() => selectNav({ type: 'study' }, false)}
+        />
+        <SidebarItem
+          active={nav.type === 'trash'}
+          icon={<Trash2 className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />}
+          label="Baru Dihapus"
+          count={counts.trash}
+          onClick={() => selectNav({ type: 'trash' })}
+        />
+      </nav>
+
+      {/* Smart Folders */}
+      <div className="mb-7">
+        <div className="flex items-center justify-between px-2.5 mb-2">
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            Smart Folders
+          </span>
+          <button
+            type="button"
+            onClick={() => setCreatingSmart((v) => !v)}
+            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-white/40 dark:hover:bg-white/10 transition-colors"
+            title="Buat Smart Folder Baru"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {creatingSmart && (
+          <form onSubmit={handleCreateSmartFolder} className="p-3 mb-2.5 rounded-2xl glass-tile space-y-2">
+            <input
+              type="text"
+              value={newSmartName}
+              onChange={(e) => setNewSmartName(e.target.value)}
+              placeholder="Nama Smart Folder"
+              className="w-full px-2.5 py-1.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+              autoFocus
+            />
+            <input
+              type="text"
+              value={newSmartTag}
+              onChange={(e) => setNewSmartTag(e.target.value)}
+              placeholder="Filter tag (mis. kuliah)"
+              className="w-full px-2.5 py-1.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+            />
+            <div className="flex justify-end gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setCreatingSmart(false)}
+                className="px-2.5 py-1 text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1 text-xs rounded-lg bg-amber-600 text-white font-medium hover:bg-amber-700 transition-colors"
+              >
+                Simpan
+              </button>
+            </div>
+          </form>
+        )}
+        <div className="space-y-1">
+          {workspace.smartFolders.map((sf) => (
+            <SidebarItem
+              key={sf.id}
+              active={nav.type === 'smart' && nav.id === sf.id}
+              icon={<Sparkles className="w-3.5 h-3.5" style={{ color: sf.color }} />}
+              label={sf.name}
+              onClick={() => selectNav({ type: 'smart', id: sf.id })}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* User Folders */}
+      <div className="mb-7">
+        <div className="flex items-center justify-between px-2.5 mb-2">
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            Folder Saya
+          </span>
+          <button
+            type="button"
+            onClick={() => setCreatingFolder((v) => !v)}
+            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-white/40 dark:hover:bg-white/10 transition-colors"
+            title="Tambah Folder"
+          >
+            <FolderPlus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {creatingFolder && (
+          <form onSubmit={handleCreateFolder} className="flex items-center gap-1.5 mb-2.5 px-1">
+            <input
+              type="text"
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              placeholder="Nama folder..."
+              autoFocus
+              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+            />
+            <button
+              type="submit"
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
+            >
+              +
+            </button>
+          </form>
+        )}
+        <div className="space-y-1">
+          {workspace.folders.map((folder) => {
+            const fCount = workspace.docs.filter(
+              (d) => !d.deletedAt && d.folderId === folder.id
+            ).length;
+            return (
+              <div key={folder.id} className="group flex items-center gap-1">
+                <div className="flex-1 min-w-0">
+                  <SidebarItem
+                    active={nav.type === 'folder' && nav.id === folder.id}
+                    icon={<FolderIcon className="w-4 h-4" style={{ color: folder.color }} />}
+                    label={folder.name}
+                    count={fCount}
+                    onClick={() => selectNav({ type: 'folder', id: folder.id })}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspace((prev) => ({
+                      ...prev,
+                      folders: prev.folders.filter((f) => f.id !== folder.id),
+                      docs: prev.docs.map((d) =>
+                        d.folderId === folder.id ? { ...d, folderId: null } : d
+                      ),
+                    }));
+                    if (nav.type === 'folder' && nav.id === folder.id) {
+                      setNav({ type: 'all' });
+                    }
+                  }}
+                  className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-zinc-400 hover:text-red-500 transition-opacity"
+                  title="Hapus folder"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tag Browser */}
+      <div className="mt-auto pt-4 border-t glass-divider">
+        <div className="flex items-center justify-between px-2.5 mb-2.5">
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+            <Hash className="w-3.5 h-3.5" /> Tag Browser
+          </span>
+          {selectedTags.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedTags([])}
+              className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5 px-1">
+          {allTags.map(([tag, count]) => {
+            const active = selectedTags.includes(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => {
+                  if (nav.type === 'study' || nav.type === 'trash') {
+                    setNav({ type: 'all' });
+                  }
+                  setSelectedTags((prev) =>
+                    prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                  );
+                  if (!isTabletUp) setMobilePane('list');
+                }}
+                className={`px-2.5 py-1 text-xs font-medium rounded-xl transition-colors tabular-nums cursor-pointer ${
+                  active
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'bg-white/45 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:bg-white/75 dark:hover:bg-white/[0.12]'
+                }`}
+              >
+                #{tag} <span className="opacity-65 ml-0.5">{count}</span>
+              </button>
+            );
+          })}
+          {allTags.length === 0 && (
+            <span className="text-xs text-zinc-400 px-1.5 leading-relaxed">
+              Ketik #tag di catatan untuk muncul di sini.
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  // Whether the middle list column is rendered on screen
+  const showDesktopList = isTabletUp && showListColumn && nav.type !== 'study';
+  const showMobileList = !isTabletUp && nav.type !== 'study' && mobilePane === 'list';
+
+  const listPanelContent = (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="p-4 sm:p-5 border-b glass-divider space-y-3.5 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50 truncate">
+            {currentHeadingTitle}
+          </h2>
+          {/* List vs Gallery segmented switch */}
+          <div className="flex items-center p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-white/90 dark:bg-white/15 text-zinc-900 dark:text-zinc-50 shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+              }`}
+              title="Tampilan Daftar"
+            >
+              <List className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('gallery')}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'gallery'
+                  ? 'bg-white/90 dark:bg-white/15 text-zinc-900 dark:text-zinc-50 shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+              }`}
+              title="Tampilan Galeri"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Instant Search */}
+        <div className="relative">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari catatan, PDF, slide, #tag..."
+            className="w-full pl-9 pr-3 py-2 text-xs sm:text-[13px] rounded-xl glass-input text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400"
+          />
+        </div>
+
+        {/* Quiet Sort + Count Row */}
+        <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
+          <span>{filteredDocs.length} item</span>
+          {nav.type === 'trash' && filteredDocs.length > 0 ? (
+            <button
+              type="button"
+              onClick={emptyTrash}
+              className="text-red-600 dark:text-red-400 font-medium hover:underline"
+            >
+              Kosongkan Sampah
+            </button>
+          ) : (
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'updated' | 'created' | 'title')}
+              className="bg-transparent text-xs text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-pointer hover:text-zinc-800 dark:hover:text-zinc-200"
+            >
+              <option value="updated">Terbaru Diubah</option>
+              <option value="created">Tanggal Dibuat</option>
+              <option value="title">Judul A–Z</option>
+            </select>
+          )}
+        </div>
+      </div>
+
+      {/* Trash 30-day info notice */}
+      {nav.type === 'trash' && (
+        <div className="px-4 sm:px-5 py-2.5 text-xs text-zinc-600 dark:text-zinc-400 bg-white/30 dark:bg-white/[0.04] border-b glass-divider">
+          Item tersimpan selama 30 hari sebelum dihapus permanen secara otomatis.
+        </div>
+      )}
+
+      {/* List View or Gallery View */}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        {filteredDocs.length === 0 ? (
+          <div className="text-center py-16 px-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed">
+              {searchQuery
+                ? 'Tidak ada dokumen yang cocok dengan pencarian.'
+                : 'Belum ada dokumen di bagian ini.'}
+            </p>
+            {nav.type !== 'trash' && (
+              <button
+                type="button"
+                onClick={() => setNewDocModalType('note')}
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+              >
+                Buat Catatan Pertama
+              </button>
+            )}
+          </div>
+        ) : viewMode === 'list' ? (
+          <div className="space-y-6">
+            {groupedDocs.map((group) => (
+              <div key={group.label}>
+                <div className="px-2.5 pb-2 text-xs font-semibold text-zinc-400 dark:text-zinc-500">
+                  {group.label}
+                </div>
+                <div className="space-y-2">
+                  {group.items.map((item) => {
+                    const selected = activeDocId === item.id;
+                    const preview = item.lockedPinHash
+                      ? 'Konten terkunci dengan PIN'
+                      : item.kind === 'note' || item.kind === 'docx'
+                        ? stripHtmlPreview(item.noteHtml) || 'Catatan kosong'
+                        : item.pages[0]?.extractedText ||
+                          item.pages[0]?.textBoxes[0]?.text ||
+                          `${item.pages.length} halaman kanvas`;
+
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => openDocument(item.id)}
+                        className={`group rounded-2xl p-3.5 sm:p-4 cursor-pointer transition-all duration-150 ${
+                          selected
+                            ? 'bg-white/75 dark:bg-white/[0.11] shadow-sm ring-1 ring-amber-500/35'
+                            : 'hover:bg-white/48 dark:hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate">
+                            {item.title || 'Tanpa Judul'}
+                          </h3>
+                          <div
+                            className="flex items-center gap-0.5 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {item.lockedPinHash && (
+                              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mr-0.5" />
+                            )}
+                            {nav.type === 'trash' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => restoreFromTrash(item.id)}
+                                  className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/15"
+                                  title="Pulihkan"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deletePermanently(item.id)}
+                                  className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/15"
+                                  title="Hapus Permanen"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            ) : (
+                              <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateDoc(item.id, (p) => ({ ...p, pinned: !p.pinned }))
+                                  }
+                                  className={`p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${
+                                    item.pinned ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500'
+                                  }`}
+                                  title={item.pinned ? 'Lepas Sematan' : 'Sematkan'}
+                                >
+                                  <Pin className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => duplicateDoc(item)}
+                                  className="p-1 rounded-lg text-zinc-500 hover:bg-black/5 dark:hover:bg-white/10"
+                                  title="Duplikat"
+                                >
+                                  <Copy className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveToTrash(item.id)}
+                                  className="p-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-black/5 dark:hover:bg-white/10"
+                                  title="Hapus"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-1.5 leading-relaxed">
+                          {preview}
+                        </p>
+
+                        <div className="flex items-center gap-1.5 mt-2.5 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums truncate">
+                          <span>{formatShortTime(item.updatedAt)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{docKindLabel(item.kind)}</span>
+                          {item.pages.length > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{item.pages.length} hal</span>
+                            </>
+                          )}
+                          {item.tags[0] && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-amber-700/85 dark:text-amber-400/85">
+                                #{item.tags[0]}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          /* Visual Gallery View */
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3">
+            {filteredDocs.map((item) => {
+              const selected = activeDocId === item.id;
+              const isCanvasDoc = item.kind !== 'note' && item.kind !== 'docx';
+              const firstBg = item.pages[0]?.backgroundImage;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => openDocument(item.id)}
+                  className={`rounded-2xl overflow-hidden cursor-pointer transition-all duration-150 glass-tile ${
+                    selected ? 'ring-2 ring-amber-500/60 bg-white/75 dark:bg-white/10' : ''
+                  }`}
+                >
+                  <div
+                    className="h-28 p-3 relative overflow-hidden flex flex-col justify-between"
+                    style={{
+                      backgroundColor: isCanvasDoc && !firstBg ? item.coverColor : undefined,
+                    }}
+                  >
+                    {firstBg ? (
+                      <img
+                        src={firstBg}
+                        alt={item.title}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    ) : isCanvasDoc ? (
+                      <>
+                        <div className="flex items-center justify-between text-white/90">
+                          {docKindIcon(item.kind, 'w-4 h-4')}
+                          {item.pinned && <Pin className="w-3 h-3" />}
+                        </div>
+                        <div className="bg-white/88 dark:bg-zinc-950/78 backdrop-blur-md rounded-xl px-2.5 py-1.5">
+                          <span className="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2 leading-tight">
+                            {item.title}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-5 leading-relaxed">
+                        {item.lockedPinHash
+                          ? 'Catatan ini terkunci dengan PIN.'
+                          : stripHtmlPreview(item.noteHtml) || 'Catatan kosong'}
+                      </p>
+                    )}
+                  </div>
+                  <div className="p-2.5 border-t glass-divider">
+                    <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                      {item.title}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums mt-0.5">
+                      {docKindLabel(item.kind)} · {formatShortTime(item.updatedAt)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div
-      className="h-screen w-screen flex flex-col bg-[#F6F6F7] dark:bg-[#121214] text-[#18181B] dark:text-[#F4F4F5] overflow-hidden relative"
+      className="h-screen w-screen liquid-backdrop text-[#18181B] dark:text-[#F4F4F5] overflow-hidden relative flex flex-col p-2.5 sm:p-3 lg:p-4 gap-2.5 sm:gap-3 lg:gap-4"
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -620,42 +1220,56 @@ export default function App() {
         }
       }}
     >
-      {/* Top Multi-Tab Document Bar (Goodnotes + macOS Unified Header) */}
-      <header className="h-12 shrink-0 flex items-center justify-between gap-4 px-3 bg-[#EFEFF1] dark:bg-[#161619] border-b border-zinc-200 dark:border-zinc-800 select-none">
-        {/* Zone 1: Brand Wordmark + Panel Toggles */}
-        <div className="flex items-center gap-2 shrink-0">
+      {/* Floating Liquid Glass Top Header */}
+      <header className="glass h-14 shrink-0 rounded-2xl flex items-center justify-between gap-2 sm:gap-4 px-2.5 sm:px-4 select-none z-30">
+        {/* Zone 1: Panel Toggle + Brand + Contextual List Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowSidebar((v) => !v)}
-            className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors"
-            title={showSidebar ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            title={showSidebar ? 'Sembunyikan Menu' : 'Tampilkan Menu'}
+            aria-label={showSidebar ? 'Sembunyikan Menu' : 'Tampilkan Menu'}
           >
             {showSidebar ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
           </button>
-          <span
-            className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0 pr-2"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            FolioNote
-          </span>
-          {nav.type !== 'study' && (
+
+          {!isTabletUp && nav.type !== 'study' && mobilePane === 'editor' ? (
+            <button
+              type="button"
+              onClick={() => setMobilePane('list')}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Daftar</span>
+            </button>
+          ) : (
+            <span
+              className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0 pr-1"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              FolioNote
+            </span>
+          )}
+
+          {isTabletUp && nav.type !== 'study' && (
             <button
               type="button"
               onClick={() => setShowListColumn((v) => !v)}
-              className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 showListColumn
-                  ? 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                  ? 'text-zinc-600 dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/10'
+                  : 'bg-white/75 dark:bg-white/14 text-zinc-900 dark:text-zinc-50 shadow-xs'
               }`}
               title="Tampilkan / Sembunyikan Daftar Dokumen"
             >
-              {showListColumn ? 'Fokus Kanvas' : 'Daftar'}
+              {showListColumn ? 'Fokus' : 'Daftar'}
             </button>
           )}
         </div>
 
-        {/* Zone 2: Multi-Tab Open Documents Strip */}
-        <div className="flex-1 flex items-center gap-1 overflow-x-auto min-w-0 px-1">
+        {/* Zone 2: Multi-Tab Open Documents Strip (hidden on tiny phones to stay airy) */}
+        <div className="hidden md:flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 px-2">
           {openTabIds.map((tabId) => {
             const tabDoc = workspace.docs.find((d) => d.id === tabId && !d.deletedAt);
             if (!tabDoc) return null;
@@ -664,18 +1278,18 @@ export default function App() {
               <div
                 key={tabId}
                 onClick={() => openDocument(tabId)}
-                className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer max-w-[190px] shrink-0 transition-colors ${
+                className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer max-w-[200px] shrink-0 transition-all duration-150 ${
                   isActive
-                    ? 'bg-white dark:bg-[#232327] text-zinc-900 dark:text-zinc-100 shadow-xs border border-zinc-200/90 dark:border-zinc-700'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/80'
+                    ? 'bg-white/85 dark:bg-white/[0.14] text-zinc-900 dark:text-zinc-50 shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-white/45 dark:hover:bg-white/[0.07]'
                 }`}
               >
-                <span className="shrink-0 opacity-70">{docKindIcon(tabDoc.kind, 'w-3.5 h-3.5')}</span>
+                <span className="shrink-0 opacity-75">{docKindIcon(tabDoc.kind, 'w-3.5 h-3.5')}</span>
                 <span className="truncate">{tabDoc.title}</span>
                 <button
                   type="button"
                   onClick={(e) => closeTab(tabId, e)}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 shrink-0"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/15 shrink-0 transition-opacity"
                   title="Tutup tab"
                 >
                   <X className="w-3 h-3" />
@@ -686,7 +1300,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setNewDocModalType('notebook')}
-            className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 shrink-0"
+            className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:bg-white/55 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-zinc-100 shrink-0 transition-colors cursor-pointer"
             title="Buka Dokumen / Notebook Baru"
           >
             <Plus className="w-4 h-4" />
@@ -694,16 +1308,19 @@ export default function App() {
         </div>
 
         {/* Zone 3: Timer, Primary Import Action & Theme Toggle */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <PomodoroTimer />
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden sm:block">
+            <PomodoroTimer />
+          </div>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition-colors whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Impor PDF / PPT / DOC</span>
+            <span className="hidden sm:inline">Impor File</span>
+            <span className="sm:hidden">Impor</span>
           </button>
           <input
             ref={fileInputRef}
@@ -720,695 +1337,162 @@ export default function App() {
           <button
             type="button"
             onClick={() => setDarkMode((d) => !d)}
-            className="p-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors"
+            className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-white/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
             title={darkMode ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            aria-label={darkMode ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
         </div>
       </header>
 
-      {/* Main 3-Column Master-Detail Body */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Column 1: Left Collapsible Sidebar */}
-        {showSidebar && (
-          <aside className="w-60 shrink-0 bg-[#EFEFF1] dark:bg-[#161619] border-r border-zinc-200 dark:border-zinc-800 flex flex-col overflow-y-auto p-3 select-none">
-            {/* Quick Create Bar */}
-            <div className="grid grid-cols-2 gap-1.5 mb-4">
-              <button
-                type="button"
-                onClick={() => setNewDocModalType('note')}
-                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200/90 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-100 hover:border-amber-500 transition-colors whitespace-nowrap"
-              >
-                <FileText className="w-3.5 h-3.5 text-amber-600" /> Catatan
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewDocModalType('notebook')}
-                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200/90 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-100 hover:border-blue-500 transition-colors whitespace-nowrap"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-blue-600" /> Notebook
-              </button>
-            </div>
-
-            {/* Library Core Views */}
-            <div className="space-y-0.5 mb-5">
-              <SidebarItem
-                active={nav.type === 'all' && selectedTags.length === 0}
-                icon={<FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
-                label="Semua Dokumen"
-                count={counts.all}
-                onClick={() => {
-                  setNav({ type: 'all' });
-                  setSelectedTags([]);
-                }}
-              />
-              <SidebarItem
-                active={nav.type === 'quick'}
-                icon={<Zap className="w-4 h-4 text-amber-500" />}
-                label="Catatan Kilat"
-                count={counts.quick}
-                onClick={() => {
-                  setNav({ type: 'quick' });
-                  setSelectedTags([]);
-                }}
-              />
-              <SidebarItem
-                active={nav.type === 'canvas'}
-                icon={<BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
-                label="Notebook & PDF"
-                count={counts.canvas}
-                onClick={() => {
-                  setNav({ type: 'canvas' });
-                  setSelectedTags([]);
-                }}
-              />
-              <SidebarItem
-                active={nav.type === 'pinned'}
-                icon={<Pin className="w-4 h-4 text-amber-600" />}
-                label="Disematkan"
-                count={counts.pinned}
-                onClick={() => {
-                  setNav({ type: 'pinned' });
-                  setSelectedTags([]);
-                }}
-              />
-              <SidebarItem
-                active={nav.type === 'study'}
-                icon={<GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
-                label="Study Sets"
-                count={counts.decks}
-                onClick={() => setNav({ type: 'study' })}
-              />
-              <SidebarItem
-                active={nav.type === 'trash'}
-                icon={<Trash2 className="w-4 h-4 text-zinc-500" />}
-                label="Baru Dihapus"
-                count={counts.trash}
-                onClick={() => {
-                  setNav({ type: 'trash' });
-                  setSelectedTags([]);
-                }}
-              />
-            </div>
-
-            {/* Smart Folders */}
-            <div className="mb-5">
-              <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Smart Folders
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCreatingSmart((v) => !v)}
-                  className="p-0.5 rounded text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                  title="Buat Smart Folder Baru"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              {creatingSmart && (
-                <form onSubmit={handleCreateSmartFolder} className="p-2 mb-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 space-y-1.5">
-                  <input
-                    type="text"
-                    value={newSmartName}
-                    onChange={(e) => setNewSmartName(e.target.value)}
-                    placeholder="Nama Smart Folder"
-                    className="w-full px-2 py-1 text-xs rounded bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"
-                    autoFocus
-                  />
-                  <input
-                    type="text"
-                    value={newSmartTag}
-                    onChange={(e) => setNewSmartTag(e.target.value)}
-                    placeholder="Filter tag (mis. kuliah)"
-                    className="w-full px-2 py-1 text-xs rounded bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"
-                  />
-                  <div className="flex justify-end gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCreatingSmart(false)}
-                      className="px-2 py-0.5 text-[11px] text-zinc-500"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-2 py-0.5 text-[11px] rounded bg-amber-600 text-white font-medium"
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                </form>
-              )}
-              <div className="space-y-0.5">
-                {workspace.smartFolders.map((sf) => (
-                  <SidebarItem
-                    key={sf.id}
-                    active={nav.type === 'smart' && nav.id === sf.id}
-                    icon={<Sparkles className="w-3.5 h-3.5" style={{ color: sf.color }} />}
-                    label={sf.name}
-                    onClick={() => {
-                      setNav({ type: 'smart', id: sf.id });
-                      setSelectedTags([]);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* User Folders */}
-            <div className="mb-5">
-              <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Folder Saya
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCreatingFolder((v) => !v)}
-                  className="p-0.5 rounded text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                  title="Tambah Folder"
-                >
-                  <FolderPlus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              {creatingFolder && (
-                <form onSubmit={handleCreateFolder} className="flex items-center gap-1 mb-2 px-1">
-                  <input
-                    type="text"
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                    placeholder="Nama folder..."
-                    autoFocus
-                    className="flex-1 min-w-0 px-2 py-1 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700"
-                  />
-                  <button
-                    type="submit"
-                    className="px-2 py-1 text-xs rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
-                  >
-                    +
-                  </button>
-                </form>
-              )}
-              <div className="space-y-0.5">
-                {workspace.folders.map((folder) => {
-                  const fCount = workspace.docs.filter(
-                    (d) => !d.deletedAt && d.folderId === folder.id
-                  ).length;
-                  return (
-                    <div key={folder.id} className="group flex items-center">
-                      <div className="flex-1 min-w-0">
-                        <SidebarItem
-                          active={nav.type === 'folder' && nav.id === folder.id}
-                          icon={<FolderIcon className="w-4 h-4" style={{ color: folder.color }} />}
-                          label={folder.name}
-                          count={fCount}
-                          onClick={() => {
-                            setNav({ type: 'folder', id: folder.id });
-                            setSelectedTags([]);
-                          }}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWorkspace((prev) => ({
-                            ...prev,
-                            folders: prev.folders.filter((f) => f.id !== folder.id),
-                            docs: prev.docs.map((d) =>
-                              d.folderId === folder.id ? { ...d, folderId: null } : d
-                            ),
-                          }));
-                          if (nav.type === 'folder' && nav.id === folder.id) {
-                            setNav({ type: 'all' });
-                          }
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500"
-                        title="Hapus folder"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Tag Browser (Apple Notes Multi-Tag Filter) */}
-            <div className="mt-auto pt-3 border-t border-zinc-200/80 dark:border-zinc-800">
-              <div className="flex items-center justify-between px-2 mb-2">
-                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
-                  <Hash className="w-3.5 h-3.5" /> Tag Browser
-                </span>
-                {selectedTags.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTags([])}
-                    className="text-[11px] text-amber-600 hover:underline"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5 px-1">
-                {allTags.map(([tag, count]) => {
-                  const active = selectedTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        if (nav.type === 'study' || nav.type === 'trash') {
-                          setNav({ type: 'all' });
-                        }
-                        setSelectedTags((prev) =>
-                          prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-                        );
-                      }}
-                      className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors tabular-nums ${
-                        active
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300/70 dark:hover:bg-zinc-700'
-                      }`}
-                    >
-                      #{tag} <span className="opacity-65">{count}</span>
-                    </button>
-                  );
-                })}
-                {allTags.length === 0 && (
-                  <span className="text-[11px] text-zinc-400 px-1">
-                    Ketik #tag di catatan untuk muncul di sini.
-                  </span>
-                )}
-              </div>
-            </div>
+      {/* Main Floating Liquid Glass Workspace Body */}
+      <div className="flex-1 flex min-h-0 gap-3 lg:gap-4 relative">
+        {/* Desktop Docked Floating Sidebar (xl+) */}
+        {isDesktopXl && showSidebar && (
+          <aside className="glass w-[256px] shrink-0 rounded-3xl overflow-hidden flex flex-col">
+            {sidebarContent}
           </aside>
         )}
 
-        {/* Column 2: Middle Document List / Gallery Column */}
-        {showListColumn && nav.type !== 'study' && (
-          <section className="w-76 shrink-0 bg-[#FAFAFA] dark:bg-[#141417] border-r border-zinc-200 dark:border-zinc-800 flex flex-col min-h-0">
-            <div className="p-3 border-b border-zinc-200/80 dark:border-zinc-800 space-y-2.5 shrink-0">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                  {currentHeadingTitle}
-                </h2>
-                <div className="flex items-center gap-1 shrink-0">
-                  {/* List vs Gallery segmented switch */}
-                  <div className="flex items-center p-0.5 rounded-lg bg-zinc-200/70 dark:bg-zinc-800">
+        {/* Responsive Slide-Over Glass Sidebar Drawer (< xl) */}
+        {!isDesktopXl && showSidebar && (
+          <div className="fixed inset-0 z-40 flex">
+            <div
+              className="absolute inset-0 bg-slate-950/25 dark:bg-black/45 backdrop-blur-xs"
+              onClick={() => setShowSidebar(false)}
+            />
+            <aside className="relative z-10 m-3 w-[min(300px,84vw)] rounded-3xl glass-float overflow-hidden flex flex-col">
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
+        {/* Desktop Floating Document List Column (lg+) */}
+        {showDesktopList && (
+          <section className="glass w-[296px] xl:w-[320px] shrink-0 rounded-3xl overflow-hidden flex flex-col min-h-0">
+            {listPanelContent}
+          </section>
+        )}
+
+        {/* Mobile / Tablet Full-Width Document List Stage (< lg) */}
+        {showMobileList && (
+          <section className="glass flex-1 rounded-3xl overflow-hidden flex flex-col min-h-0">
+            {listPanelContent}
+          </section>
+        )}
+
+        {/* Main Editor / Canvas / Study Stage */}
+        {!showMobileList && (
+          <main className="glass-strong flex-1 min-w-0 min-h-0 rounded-3xl overflow-hidden flex flex-col">
+            {nav.type === 'study' ? (
+              <StudySetsView
+                decks={workspace.decks}
+                onChangeDecks={(updater) =>
+                  setWorkspace((prev) => ({ ...prev, decks: updater(prev.decks) }))
+                }
+              />
+            ) : !activeDoc ? (
+              <div className="flex-1 flex flex-col items-center justify-center p-8 sm:p-12 text-center">
+                <div className="max-w-md space-y-5">
+                  <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                    Pilih atau Buat Dokumen Baru
+                  </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Tulis catatan dengan editor teks editorial, coret-coret di Notebook & Whiteboard kanvas, atau seret file PDF, PPTX, dan DOCX langsung ke sini.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                     <button
                       type="button"
-                      onClick={() => setViewMode('list')}
-                      className={`p-1 rounded-md transition-colors ${
-                        viewMode === 'list'
-                          ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-xs'
-                          : 'text-zinc-500'
-                      }`}
-                      title="Tampilan Daftar"
+                      onClick={() => setNewDocModalType('note')}
+                      className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity cursor-pointer"
                     >
-                      <List className="w-3.5 h-3.5" />
+                      Catatan Baru
                     </button>
                     <button
                       type="button"
-                      onClick={() => setViewMode('gallery')}
-                      className={`p-1 rounded-md transition-colors ${
-                        viewMode === 'gallery'
-                          ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-xs'
-                          : 'text-zinc-500'
-                      }`}
-                      title="Tampilan Galeri"
+                      onClick={() => setNewDocModalType('notebook')}
+                      className="glass-tile px-4 py-2.5 text-xs font-semibold rounded-xl text-zinc-800 dark:text-zinc-100 cursor-pointer"
                     >
-                      <LayoutGrid className="w-3.5 h-3.5" />
+                      Notebook Baru
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewDocModalType('whiteboard')}
+                      className="glass-tile px-4 py-2.5 text-xs font-semibold rounded-xl text-zinc-800 dark:text-zinc-100 cursor-pointer"
+                    >
+                      Whiteboard
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                    >
+                      Upload PDF / PPTX / DOCX
                     </button>
                   </div>
                 </div>
               </div>
-
-              {/* Instant Search */}
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari catatan, PDF, slide, #tag..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              {/* Quiet Sort + Count Row */}
-              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-                <span>{filteredDocs.length} item</span>
-                {nav.type === 'trash' && filteredDocs.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={emptyTrash}
-                    className="text-red-600 dark:text-red-400 font-medium hover:underline"
-                  >
-                    Kosongkan Sampah
-                  </button>
-                ) : (
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'updated' | 'created' | 'title')}
-                    className="bg-transparent text-[11px] text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-pointer"
-                  >
-                    <option value="updated">Urut: Terbaru Diubah</option>
-                    <option value="created">Urut: Tanggal Dibuat</option>
-                    <option value="title">Urut: Judul A–Z</option>
-                  </select>
-                )}
-              </div>
-            </div>
-
-            {/* Trash 30-day info notice */}
-            {nav.type === 'trash' && (
-              <div className="px-3 py-2 text-[11px] text-zinc-500 dark:text-zinc-400 bg-zinc-100/80 dark:bg-zinc-900/70 border-b border-zinc-200 dark:border-zinc-800">
-                Item di sini tersimpan selama 30 hari sebelum dihapus permanen secara otomatis.
-              </div>
-            )}
-
-            {/* List View or Gallery View */}
-            <div className="flex-1 overflow-y-auto p-2.5">
-              {filteredDocs.length === 0 ? (
-                <div className="text-center py-14 px-4">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-3">
-                    {searchQuery
-                      ? 'Tidak ada dokumen yang cocok dengan pencarian.'
-                      : 'Belum ada dokumen di bagian ini.'}
-                  </p>
-                  {nav.type !== 'trash' && (
-                    <button
-                      type="button"
-                      onClick={() => setNewDocModalType('note')}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
-                    >
-                      Buat Catatan Pertama
-                    </button>
-                  )}
+            ) : isDocLockedAndHidden ? (
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center mb-5">
+                  <Lock className="w-6 h-6" />
                 </div>
-              ) : viewMode === 'list' ? (
-                <div className="space-y-4">
-                  {groupedDocs.map((group) => (
-                    <div key={group.label}>
-                      <div className="px-2 pb-1 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
-                        {group.label}
-                      </div>
-                      <div className="space-y-1">
-                        {group.items.map((item) => {
-                          const selected = activeDocId === item.id;
-                          const preview = item.lockedPinHash
-                            ? 'Konten terkunci dengan PIN'
-                            : item.kind === 'note' || item.kind === 'docx'
-                              ? stripHtmlPreview(item.noteHtml) || 'Catatan kosong'
-                              : item.pages[0]?.extractedText ||
-                                item.pages[0]?.textBoxes[0]?.text ||
-                                `${item.pages.length} halaman kanvas`;
-
-                          return (
-                            <div
-                              key={item.id}
-                              onClick={() => openDocument(item.id)}
-                              className={`group rounded-xl p-3 cursor-pointer transition-colors ${
-                                selected
-                                  ? 'bg-amber-500/14 dark:bg-amber-500/18 border border-amber-500/35'
-                                  : 'hover:bg-zinc-200/55 dark:hover:bg-zinc-800/60 border border-transparent'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                                  {item.title || 'Tanpa Judul'}
-                                </h3>
-                                <div
-                                  className="flex items-center gap-0.5 shrink-0"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {item.lockedPinHash && (
-                                    <Lock className="w-3 h-3 text-amber-600 mr-0.5" />
-                                  )}
-                                  {nav.type === 'trash' ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => restoreFromTrash(item.id)}
-                                        className="p-1 rounded text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
-                                        title="Pulihkan"
-                                      >
-                                        <RotateCcw className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => deletePermanently(item.id)}
-                                        className="p-1 rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40"
-                                        title="Hapus Permanen"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateDoc(item.id, (p) => ({
-                                            ...p,
-                                            pinned: !p.pinned,
-                                          }))
-                                        }
-                                        className={`p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 ${
-                                          item.pinned ? 'text-amber-600' : 'text-zinc-500'
-                                        }`}
-                                        title={item.pinned ? 'Lepas Sematan' : 'Sematkan'}
-                                      >
-                                        <Pin className="w-3 h-3" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => duplicateDoc(item)}
-                                        className="p-1 rounded text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                                        title="Duplikat"
-                                      >
-                                        <Copy className="w-3 h-3" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => moveToTrash(item.id)}
-                                        className="p-1 rounded text-zinc-500 hover:text-red-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                                        title="Hapus"
-                                      >
-                                        <Trash2 className="w-3 h-3" />
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-1 leading-relaxed">
-                                {preview}
-                              </p>
-
-                              {/* Clean unboxed metadata with typographic separators (Zero-Pill) */}
-                              <div className="flex items-center gap-1.5 mt-2 text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums truncate">
-                                <span>{formatShortTime(item.updatedAt)}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>{docKindLabel(item.kind)}</span>
-                                {item.pages.length > 0 && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{item.pages.length} hal</span>
-                                  </>
-                                )}
-                                {item.tags[0] && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="text-amber-700/80 dark:text-amber-400/80">
-                                      #{item.tags[0]}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                /* Apple Notes + Goodnotes Visual Gallery View */
-                <div className="grid grid-cols-2 gap-2.5">
-                  {filteredDocs.map((item) => {
-                    const selected = activeDocId === item.id;
-                    const isCanvasDoc = item.kind !== 'note' && item.kind !== 'docx';
-                    const firstBg = item.pages[0]?.backgroundImage;
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => openDocument(item.id)}
-                        className={`rounded-xl border overflow-hidden cursor-pointer transition-colors bg-white dark:bg-zinc-900 ${
-                          selected
-                            ? 'border-amber-500 ring-1 ring-amber-500/40'
-                            : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
-                        }`}
-                      >
-                        <div
-                          className="h-28 p-2.5 relative overflow-hidden flex flex-col justify-between"
-                          style={{
-                            backgroundColor: isCanvasDoc && !firstBg ? item.coverColor : undefined,
-                          }}
-                        >
-                          {firstBg ? (
-                            <img
-                              src={firstBg}
-                              alt={item.title}
-                              className="absolute inset-0 w-full h-full object-cover"
-                            />
-                          ) : isCanvasDoc ? (
-                            <>
-                              <div className="flex items-center justify-between text-white/90">
-                                {docKindIcon(item.kind, 'w-4 h-4')}
-                                {item.pinned && <Pin className="w-3 h-3" />}
-                              </div>
-                              <div className="bg-white/92 dark:bg-zinc-950/85 rounded-md px-2 py-1">
-                                <span className="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2 leading-tight">
-                                  {item.title}
-                                </span>
-                              </div>
-                            </>
-                          ) : (
-                            <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-5 leading-relaxed">
-                              {item.lockedPinHash
-                                ? 'Catatan ini terkunci dengan PIN.'
-                                : stripHtmlPreview(item.noteHtml) || 'Catatan kosong'}
-                            </p>
-                          )}
-                        </div>
-                        <div className="p-2 border-t border-zinc-100 dark:border-zinc-800">
-                          <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-[10px] text-zinc-400 tabular-nums mt-0.5">
-                            {docKindLabel(item.kind)} · {formatShortTime(item.updatedAt)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* Column 3: Main Editor / Canvas / Study Stage */}
-        <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-white dark:bg-[#19191C]">
-          {nav.type === 'study' ? (
-            <StudySetsView
-              decks={workspace.decks}
-              onChangeDecks={(updater) =>
-                setWorkspace((prev) => ({ ...prev, decks: updater(prev.decks) }))
-              }
-            />
-          ) : !activeDoc ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="max-w-md space-y-4">
-                <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-                  Pilih atau Buat Dokumen Baru
+                <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+                  Dokumen Ini Terkunci
                 </h2>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                  Tulis catatan bergaya Apple Notes, coret-coret di Notebook & Whiteboard ala Goodnotes, atau seret file PDF, PPTX, dan DOCX langsung ke sini untuk diedit.
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1.5 mb-6 max-w-sm">
+                  Masukkan PIN 4 digit untuk membuka &ldquo;{activeDoc.title}&rdquo;.
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewDocModalType('note')}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900"
-                  >
-                    Catatan Baru
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewDocModalType('notebook')}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                  >
-                    Notebook Baru
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewDocModalType('whiteboard')}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                  >
-                    Whiteboard
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700"
-                  >
-                    Upload PDF / PPTX / DOCX
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setPinModal({ mode: 'unlock', doc: activeDoc })}
+                  className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                >
+                  Buka dengan PIN
+                </button>
               </div>
-            </div>
-          ) : isDocLockedAndHidden ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center mb-4">
-                <Lock className="w-6 h-6" />
-              </div>
-              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                Dokumen Ini Terkunci
-              </h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-5">
-                Masukkan PIN 4 digit untuk membuka "{activeDoc.title}".
-              </p>
-              <button
-                type="button"
-                onClick={() => setPinModal({ mode: 'unlock', doc: activeDoc })}
-                className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-amber-600 text-white hover:bg-amber-700"
-              >
-                Buka dengan PIN
-              </button>
-            </div>
-          ) : activeDoc.kind === 'note' || activeDoc.kind === 'docx' ? (
-            <RichNoteEditor
-              key={activeDoc.id}
-              doc={activeDoc}
-              allDocs={workspace.docs}
-              onChange={(updater) => updateDoc(activeDoc.id, updater)}
-              onNavigateDoc={openDocument}
-              onToggleLock={() =>
-                setPinModal({
-                  mode: activeDoc.lockedPinHash ? 'remove' : 'set',
-                  doc: activeDoc,
-                })
-              }
-              onGenerateFlashcards={handleGenerateFlashcardsFromNote}
-            />
-          ) : (
-            <CanvasWorkspace
-              key={activeDoc.id}
-              doc={activeDoc}
-              onChange={(updater) => updateDoc(activeDoc.id, updater)}
-              onToggleLock={() =>
-                setPinModal({
-                  mode: activeDoc.lockedPinHash ? 'remove' : 'set',
-                  doc: activeDoc,
-                })
-              }
-            />
-          )}
-        </main>
+            ) : activeDoc.kind === 'note' || activeDoc.kind === 'docx' ? (
+              <RichNoteEditor
+                key={activeDoc.id}
+                doc={activeDoc}
+                allDocs={workspace.docs}
+                onChange={(updater) => updateDoc(activeDoc.id, updater)}
+                onNavigateDoc={openDocument}
+                onToggleLock={() =>
+                  setPinModal({
+                    mode: activeDoc.lockedPinHash ? 'remove' : 'set',
+                    doc: activeDoc,
+                  })
+                }
+                onGenerateFlashcards={handleGenerateFlashcardsFromNote}
+              />
+            ) : (
+              <CanvasWorkspace
+                key={activeDoc.id}
+                doc={activeDoc}
+                onChange={(updater) => updateDoc(activeDoc.id, updater)}
+                onToggleLock={() =>
+                  setPinModal({
+                    mode: activeDoc.lockedPinHash ? 'remove' : 'set',
+                    doc: activeDoc,
+                  })
+                }
+              />
+            )}
+          </main>
+        )}
       </div>
 
       {/* Drag & Drop Global Upload Overlay */}
       {dragOver && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-6 pointer-events-none">
-          <div className="max-w-md w-full rounded-2xl border-2 border-dashed border-amber-400 bg-white dark:bg-zinc-900 p-10 text-center shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+          <div className="max-w-md w-full rounded-3xl border-2 border-dashed border-amber-400 glass-float p-10 text-center">
             <Upload className="w-8 h-8 text-amber-500 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+            <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
               Lepaskan File untuk Diimpor & Diedit
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-2 leading-relaxed">
               Mendukung PDF (anotasi penuh), PPTX (slide & teks dapat diedit), DOCX/DOC, Markdown, dan TXT.
             </p>
           </div>
@@ -1417,8 +1501,8 @@ export default function App() {
 
       {/* Import Progress Modal */}
       {importingLabel && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-6 py-5 shadow-2xl flex items-center gap-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/30 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="rounded-2xl glass-float px-6 py-4 flex items-center gap-3">
             <div className="w-4 h-4 rounded-full border-2 border-amber-600 border-t-transparent animate-spin" />
             <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">
               {importingLabel}
@@ -1462,9 +1546,9 @@ export default function App() {
         />
       )}
 
-      {/* Subtle Bottom Toast */}
+      {/* Subtle Floating Glass Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium shadow-xl">
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl glass-float text-zinc-900 dark:text-zinc-50 text-xs font-semibold">
           {toast}
         </div>
       )}
@@ -1484,18 +1568,18 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ active, icon, label, count, o
   <button
     type="button"
     onClick={onClick}
-    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 cursor-pointer ${
       active
-        ? 'bg-zinc-900/10 dark:bg-white/10 text-zinc-950 dark:text-white font-semibold'
-        : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70'
+        ? 'bg-white/75 dark:bg-white/[0.12] text-zinc-950 dark:text-white font-semibold shadow-xs'
+        : 'text-zinc-700 dark:text-zinc-300 font-medium hover:bg-white/45 dark:hover:bg-white/[0.06]'
     }`}
   >
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center gap-2.5 min-w-0">
       <span className="shrink-0">{icon}</span>
       <span className="truncate">{label}</span>
     </div>
     {typeof count === 'number' && (
-      <span className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0">
+      <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
         {count}
       </span>
     )}

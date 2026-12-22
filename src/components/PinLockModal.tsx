@@ -54,8 +54,8 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-2xl p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 dark:bg-black/50 backdrop-blur-sm p-4">
+      <div className="w-full max-w-sm rounded-3xl glass-float p-6 sm:p-7">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             {mode === 'remove' ? (
@@ -97,7 +97,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               autoFocus
               placeholder="••••"
-              className="w-full px-3 py-2.5 text-center tracking-[0.5em] font-mono text-lg rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2.5 text-center tracking-[0.5em] font-mono text-lg rounded-xl glass-input text-zinc-900 dark:text-zinc-100"
             />
           </div>
 
@@ -113,7 +113,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
                 value={confirmPin}
                 onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="••••"
-                className="w-full px-3 py-2.5 text-center tracking-[0.5em] font-mono text-lg rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full px-3 py-2.5 text-center tracking-[0.5em] font-mono text-lg rounded-xl glass-input text-zinc-900 dark:text-zinc-100"
               />
             </div>
           )}

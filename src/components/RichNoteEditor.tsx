@@ -445,9 +445,9 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
   const completedTasksCount = doc.tasks.filter((t) => t.checked).length;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-[#19191C]">
-      {/* Contextual Formatting Toolbar (Apple Notes macOS style) */}
-      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-zinc-200 dark:border-zinc-800 bg-[#FAFAFA] dark:bg-[#161619] shrink-0 overflow-x-auto">
+    <div className="flex flex-col h-full bg-transparent">
+      {/* Contextual Liquid Glass Formatting Toolbar */}
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b glass-divider bg-white/30 dark:bg-white/[0.03] shrink-0 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1 shrink-0">
           {/* Aa Style Popover */}
           <div className="relative">
@@ -458,7 +458,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                 setShowHighlightMenu(false);
                 setShowExportMenu(false);
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl text-zinc-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
               title="Gaya Teks (Aa)"
             >
               <Type className="w-3.5 h-3.5" />
@@ -466,7 +466,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
               <ChevronDown className="w-3 h-3 opacity-60" />
             </button>
             {showFormatMenu && (
-              <div className="absolute left-0 top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg p-1.5 z-40">
+              <div className="absolute left-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
                 <button
                   type="button"
                   onClick={() => {
@@ -581,7 +581,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
               <Highlighter className="w-3.5 h-3.5" />
             </button>
             {showHighlightMenu && (
-              <div className="absolute left-0 top-full mt-1.5 flex items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg z-40">
+              <div className="absolute left-0 top-full mt-2 flex items-center gap-2 p-2.5 rounded-2xl glass-float z-40">
                 {HIGHLIGHT_SWATCHES.map((sw) => (
                   <button
                     key={sw.label}
@@ -746,13 +746,13 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                 setShowFormatMenu(false);
                 setShowHighlightMenu(false);
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Ekspor</span>
             </button>
             {showExportMenu && (
-              <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg p-1.5 z-40">
+              <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl glass-float p-2 z-40">
                 <button
                   type="button"
                   onClick={() => {
@@ -791,8 +791,8 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
 
       {/* Inline Wiki-Link Picker Bar */}
       {showLinkPicker && (
-        <div className="px-6 py-2.5 bg-amber-50/70 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-800/40 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-amber-900 dark:text-amber-300">
+        <div className="px-5 sm:px-8 py-3 bg-amber-500/10 border-b glass-divider flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-semibold text-amber-900 dark:text-amber-300">
             Tautkan ke dokumen:
           </span>
           <input
@@ -801,7 +801,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             onChange={(e) => setLinkQuery(e.target.value)}
             placeholder="Cari judul catatan atau notebook..."
             autoFocus
-            className="px-2.5 py-1 text-xs rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            className="px-3 py-1.5 text-xs rounded-xl glass-input text-zinc-900 dark:text-zinc-100"
           />
           <div className="flex items-center gap-1.5 flex-wrap">
             {linkCandidates.map((cand) => (
@@ -809,7 +809,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                 key={cand.id}
                 type="button"
                 onClick={() => handleInsertNoteLink(cand)}
-                className="px-2 py-1 text-xs rounded-md bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:border-amber-500 transition-colors"
+                className="px-2.5 py-1 text-xs rounded-xl glass-tile text-zinc-800 dark:text-zinc-200 transition-colors"
               >
                 {cand.title}
               </button>
@@ -821,18 +821,18 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
           <button
             type="button"
             onClick={() => setShowLinkPicker(false)}
-            className="ml-auto text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+            className="ml-auto text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium"
           >
             Tutup
           </button>
         </div>
       )}
 
-      {/* Main Writing Surface */}
-      <div className="flex-1 overflow-y-auto px-6 md:px-12 lg:px-20 py-7">
-        <div className="max-w-[740px] mx-auto">
-          {/* Apple Notes quiet centered metadata line */}
-          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-5 tabular-nums">
+      {/* Main Airy Writing Surface */}
+      <div className="flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 py-8 sm:py-12">
+        <div className="max-w-[780px] mx-auto">
+          {/* Quiet centered metadata line */}
+          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-6 tabular-nums">
             <span>Diubah {formattedDate}</span>
             <span aria-hidden="true">·</span>
             <span>{wordStats.words} kata</span>
@@ -894,9 +894,9 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             }`}
           />
 
-          {/* Smart Checklist Module (Apple Notes Auto-Sort) */}
-          <div className="mt-10 pt-6 border-t border-zinc-200/80 dark:border-zinc-800">
-            <div className="flex items-center justify-between gap-4 mb-3">
+          {/* Smart Checklist Module */}
+          <div className="mt-12 pt-8 border-t glass-divider">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -987,12 +987,12 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                   }
                 }}
                 placeholder="Tambah item checklist baru lalu tekan Enter..."
-                className="flex-1 text-sm bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:border-amber-500"
+                className="flex-1 text-sm glass-input rounded-xl px-3.5 py-2.5 text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400"
               />
               <button
                 type="button"
                 onClick={addTask}
-                className="px-3 py-2 text-xs font-medium rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity flex items-center gap-1 whitespace-nowrap"
+                className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90 transition-opacity flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" /> Tambah
               </button>
@@ -1001,11 +1001,11 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
 
           {/* Collapsible Sections (Apple Notes Folding Headers) */}
           {doc.sections.length > 0 && (
-            <div className="mt-8 pt-6 border-t border-zinc-200/80 dark:border-zinc-800 space-y-3">
+            <div className="mt-10 pt-8 border-t glass-divider space-y-3.5">
               {doc.sections.map((sec) => (
                 <div
                   key={sec.id}
-                  className="rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 overflow-hidden"
+                  className="rounded-2xl glass-tile overflow-hidden"
                 >
                   <div className="flex items-center gap-2 px-3 py-2.5">
                     <button

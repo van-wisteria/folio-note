@@ -9,25 +9,53 @@
 }
 
 :root {
-  --lg-bg-base: #f2f3f7;
-  --lg-surface: rgba(255, 255, 255, 0.58);
-  --lg-surface-strong: rgba(255, 255, 255, 0.78);
-  --lg-surface-subtle: rgba(255, 255, 255, 0.36);
-  --lg-border: rgba(255, 255, 255, 0.78);
-  --lg-edge: rgba(24, 24, 27, 0.06);
-  --lg-shadow: 0 10px 32px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --lg-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --lg-bg-base: #eef1f7;
+  --lg-surface: rgba(255, 255, 255, 0.52);
+  --lg-surface-strong: rgba(255, 255, 255, 0.74);
+  --lg-surface-elevated: rgba(255, 255, 255, 0.84);
+  --lg-surface-subtle: rgba(255, 255, 255, 0.34);
+  --lg-surface-hover: rgba(255, 255, 255, 0.66);
+  --lg-input: rgba(255, 255, 255, 0.56);
+  --lg-border: rgba(255, 255, 255, 0.82);
+  --lg-border-soft: rgba(15, 23, 42, 0.065);
+  --lg-edge: rgba(15, 23, 42, 0.055);
+  --lg-shadow:
+    0 18px 46px -14px rgba(15, 23, 42, 0.10),
+    0 4px 16px -4px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.32);
+  --lg-shadow-sm:
+    0 8px 22px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --lg-shadow-float:
+    0 24px 56px -12px rgba(15, 23, 42, 0.16),
+    0 6px 18px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .dark {
-  --lg-bg-base: #0d0e12;
-  --lg-surface: rgba(26, 28, 35, 0.56);
-  --lg-surface-strong: rgba(34, 36, 46, 0.76);
-  --lg-surface-subtle: rgba(255, 255, 255, 0.05);
-  --lg-border: rgba(255, 255, 255, 0.12);
+  --lg-bg-base: #0b0d14;
+  --lg-surface: rgba(22, 25, 36, 0.52);
+  --lg-surface-strong: rgba(28, 32, 46, 0.72);
+  --lg-surface-elevated: rgba(34, 38, 54, 0.86);
+  --lg-surface-subtle: rgba(255, 255, 255, 0.045);
+  --lg-surface-hover: rgba(255, 255, 255, 0.085);
+  --lg-input: rgba(15, 18, 28, 0.48);
+  --lg-border: rgba(255, 255, 255, 0.13);
+  --lg-border-soft: rgba(255, 255, 255, 0.08);
   --lg-edge: rgba(255, 255, 255, 0.06);
-  --lg-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --lg-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --lg-shadow:
+    0 20px 52px -12px rgba(0, 0, 0, 0.52),
+    0 4px 16px -4px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --lg-shadow-sm:
+    0 8px 22px -6px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --lg-shadow-float:
+    0 28px 64px -12px rgba(0, 0, 0, 0.65),
+    0 8px 24px -4px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 
 @layer base {
@@ -38,21 +66,7 @@
     overflow: hidden;
     font-family: var(--font-sans);
     background-color: var(--lg-bg-base);
-    background-image:
-      radial-gradient(at 8% 6%, rgba(251, 191, 36, 0.20) 0px, transparent 48%),
-      radial-gradient(at 92% 14%, rgba(147, 197, 253, 0.22) 0px, transparent 46%),
-      radial-gradient(at 24% 94%, rgba(244, 114, 182, 0.12) 0px, transparent 45%),
-      radial-gradient(at 86% 88%, rgba(167, 243, 208, 0.18) 0px, transparent 44%);
     -webkit-tap-highlight-color: transparent;
-  }
-
-  .dark body,
-  .dark #root {
-    background-image:
-      radial-gradient(at 8% 6%, rgba(217, 119, 6, 0.18) 0px, transparent 48%),
-      radial-gradient(at 92% 14%, rgba(59, 130, 246, 0.16) 0px, transparent 46%),
-      radial-gradient(at 24% 94%, rgba(168, 85, 247, 0.13) 0px, transparent 45%),
-      radial-gradient(at 86% 88%, rgba(16, 185, 129, 0.10) 0px, transparent 44%);
   }
 
   h1,
@@ -64,27 +78,55 @@
   }
 }
 
+/* Luminous ambient mesh behind Liquid Glass panes */
+.liquid-backdrop {
+  background-color: var(--lg-bg-base);
+  background-image:
+    radial-gradient(62% 58% at 6% 8%, rgba(251, 191, 36, 0.28) 0%, transparent 62%),
+    radial-gradient(56% 52% at 92% 10%, rgba(96, 165, 250, 0.30) 0%, transparent 60%),
+    radial-gradient(52% 54% at 18% 92%, rgba(244, 114, 182, 0.18) 0%, transparent 58%),
+    radial-gradient(58% 54% at 88% 88%, rgba(52, 211, 153, 0.22) 0%, transparent 60%),
+    radial-gradient(40% 38% at 52% 46%, rgba(196, 181, 253, 0.18) 0%, transparent 65%);
+}
+
+.dark .liquid-backdrop {
+  background-image:
+    radial-gradient(58% 55% at 8% 6%, rgba(217, 119, 6, 0.22) 0%, transparent 60%),
+    radial-gradient(54% 50% at 92% 12%, rgba(59, 130, 246, 0.24) 0%, transparent 58%),
+    radial-gradient(50% 52% at 20% 94%, rgba(168, 85, 247, 0.18) 0%, transparent 56%),
+    radial-gradient(56% 52% at 86% 88%, rgba(16, 185, 129, 0.15) 0%, transparent 58%),
+    radial-gradient(38% 36% at 50% 48%, rgba(99, 102, 241, 0.12) 0%, transparent 65%);
+}
+
 /* Liquid Glass reusable surfaces */
 .glass {
   background: var(--lg-surface);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow);
 }
 
 .glass-strong {
   background: var(--lg-surface-strong);
-  backdrop-filter: blur(32px) saturate(195%);
-  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  backdrop-filter: blur(34px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow);
 }
 
+.glass-float {
+  background: var(--lg-surface-elevated);
+  backdrop-filter: blur(38px) saturate(210%);
+  -webkit-backdrop-filter: blur(38px) saturate(210%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow-float);
+}
+
 .glass-pill {
   background: var(--lg-surface);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow-sm);
 }
@@ -92,16 +134,46 @@
 .glass-tile {
   background: var(--lg-surface-subtle);
   border: 1px solid var(--lg-edge);
-  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-tile:hover {
-  background: var(--lg-surface-strong);
+  background: var(--lg-surface-hover);
   border-color: var(--lg-border);
+}
+
+.glass-input {
+  background: var(--lg-input);
+  border: 1px solid var(--lg-border-soft);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.glass-input:focus {
+  background: var(--lg-surface-strong);
+  border-color: rgba(217, 119, 6, 0.55);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+  outline: none;
+}
+
+.glass-divider {
+  border-color: var(--lg-border-soft);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle horizontal scroller for toolbars / tab strips */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle macOS-inspired scrollbars */
@@ -115,68 +187,76 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.28);
+  background: rgba(113, 113, 122, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 113, 122, 0.45);
+  background: rgba(113, 113, 122, 0.42);
 }
 
 /* Rich Editor styling for Apple Notes experience */
 .folio-editor {
   outline: none;
-  line-height: 1.72;
+  line-height: 1.78;
   font-size: 15.5px;
+}
+
+.folio-editor:empty::before {
+  content: attr(data-placeholder);
+  color: rgba(113, 113, 122, 0.65);
+  pointer-events: none;
 }
 
 @media (max-width: 767px) {
   .folio-editor {
     font-size: 16px;
-    line-height: 1.75;
+    line-height: 1.8;
   }
 }
 
 .folio-editor h1 {
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   font-weight: 700;
   line-height: 1.25;
-  margin-top: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-top: 1rem;
+  margin-bottom: 0.6rem;
   letter-spacing: -0.02em;
 }
 
 .folio-editor h2 {
-  font-size: 1.35rem;
+  font-size: 1.38rem;
   font-weight: 600;
-  line-height: 1.3;
-  margin-top: 1rem;
-  margin-bottom: 0.4rem;
+  line-height: 1.32;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
   letter-spacing: -0.015em;
 }
 
 .folio-editor h3 {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   font-weight: 600;
-  line-height: 1.35;
-  margin-top: 0.85rem;
-  margin-bottom: 0.35rem;
+  line-height: 1.38;
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
 }
 
 .folio-editor p {
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.78rem;
 }
 
 .folio-editor blockquote {
-  padding: 0.65rem 1rem;
-  margin: 0.75rem 0;
-  border-radius: 0.75rem;
-  background: rgba(113, 113, 122, 0.08);
+  padding: 0.85rem 1.15rem;
+  margin: 1rem 0;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   font-style: italic;
 }
 
 .dark .folio-editor blockquote {
-  background: rgba(244, 244, 245, 0.06);
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .folio-editor pre,
@@ -186,55 +266,63 @@
 }
 
 .folio-editor pre {
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  background: rgba(113, 113, 122, 0.09);
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   overflow-x: auto;
-  margin: 0.75rem 0;
+  margin: 1rem 0;
+}
+
+.dark .folio-editor pre {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .folio-editor ul {
   list-style-type: disc;
   padding-left: 1.5rem;
-  margin: 0.5rem 0;
+  margin: 0.65rem 0;
 }
 
 .folio-editor ol {
   list-style-type: decimal;
   padding-left: 1.5rem;
-  margin: 0.5rem 0;
+  margin: 0.65rem 0;
 }
 
 .folio-editor table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.85rem 0;
-  font-size: 0.9rem;
+  margin: 1.1rem 0;
+  font-size: 0.92rem;
+  border-radius: 0.75rem;
+  overflow: hidden;
 }
 
 .folio-editor th,
 .folio-editor td {
-  border: 1px solid rgba(113, 113, 122, 0.25);
-  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(113, 113, 122, 0.22);
+  padding: 0.6rem 0.85rem;
   min-width: 80px;
   vertical-align: top;
 }
 
 .folio-editor th {
   font-weight: 600;
-  background: rgba(113, 113, 122, 0.07);
+  background: rgba(113, 113, 122, 0.08);
 }
 
 .folio-editor hr {
   border: none;
-  border-top: 1px solid rgba(113, 113, 122, 0.22);
-  margin: 1.25rem 0;
+  border-top: 1px solid rgba(113, 113, 122, 0.2);
+  margin: 1.5rem 0;
 }
 
 .folio-editor img {
   max-width: 100%;
-  border-radius: 0.75rem;
-  margin: 0.75rem 0;
+  border-radius: 1rem;
+  margin: 1rem 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
