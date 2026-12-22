@@ -1,0 +1,6 @@
+{
+  "name": "FolioNote",
+  "description": "Studio catatan digital gabungan Goodnotes dan Apple Notes lengkap dengan kanvas tinta vektor, papan tulis tak terbatas, active recall tape, flashcards, serta impor dan edit file PDF, PPTX, dan DOCX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
