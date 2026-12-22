@@ -8,6 +8,28 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --lg-bg-base: #f2f3f7;
+  --lg-surface: rgba(255, 255, 255, 0.58);
+  --lg-surface-strong: rgba(255, 255, 255, 0.78);
+  --lg-surface-subtle: rgba(255, 255, 255, 0.36);
+  --lg-border: rgba(255, 255, 255, 0.78);
+  --lg-edge: rgba(24, 24, 27, 0.06);
+  --lg-shadow: 0 10px 32px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --lg-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark {
+  --lg-bg-base: #0d0e12;
+  --lg-surface: rgba(26, 28, 35, 0.56);
+  --lg-surface-strong: rgba(34, 36, 46, 0.76);
+  --lg-surface-subtle: rgba(255, 255, 255, 0.05);
+  --lg-border: rgba(255, 255, 255, 0.12);
+  --lg-edge: rgba(255, 255, 255, 0.06);
+  --lg-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --lg-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
 @layer base {
   html,
   body,
@@ -15,6 +37,22 @@
     height: 100%;
     overflow: hidden;
     font-family: var(--font-sans);
+    background-color: var(--lg-bg-base);
+    background-image:
+      radial-gradient(at 8% 6%, rgba(251, 191, 36, 0.20) 0px, transparent 48%),
+      radial-gradient(at 92% 14%, rgba(147, 197, 253, 0.22) 0px, transparent 46%),
+      radial-gradient(at 24% 94%, rgba(244, 114, 182, 0.12) 0px, transparent 45%),
+      radial-gradient(at 86% 88%, rgba(167, 243, 208, 0.18) 0px, transparent 44%);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body,
+  .dark #root {
+    background-image:
+      radial-gradient(at 8% 6%, rgba(217, 119, 6, 0.18) 0px, transparent 48%),
+      radial-gradient(at 92% 14%, rgba(59, 130, 246, 0.16) 0px, transparent 46%),
+      radial-gradient(at 24% 94%, rgba(168, 85, 247, 0.13) 0px, transparent 45%),
+      radial-gradient(at 86% 88%, rgba(16, 185, 129, 0.10) 0px, transparent 44%);
   }
 
   h1,
@@ -24,6 +62,42 @@
     font-family: var(--font-display);
     text-wrap: balance;
   }
+}
+
+/* Liquid Glass reusable surfaces */
+.glass {
+  background: var(--lg-surface);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow);
+}
+
+.glass-strong {
+  background: var(--lg-surface-strong);
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow);
+}
+
+.glass-pill {
+  background: var(--lg-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow-sm);
+}
+
+.glass-tile {
+  background: var(--lg-surface-subtle);
+  border: 1px solid var(--lg-edge);
+  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-tile:hover {
+  background: var(--lg-surface-strong);
+  border-color: var(--lg-border);
 }
 
 .tabular-nums {
@@ -52,8 +126,15 @@
 /* Rich Editor styling for Apple Notes experience */
 .folio-editor {
   outline: none;
-  line-height: 1.68;
-  font-size: 15px;
+  line-height: 1.72;
+  font-size: 15.5px;
+}
+
+@media (max-width: 767px) {
+  .folio-editor {
+    font-size: 16px;
+    line-height: 1.75;
+  }
 }
 
 .folio-editor h1 {
@@ -83,13 +164,13 @@
 }
 
 .folio-editor p {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.6rem;
 }
 
 .folio-editor blockquote {
-  padding: 0.5rem 1rem;
+  padding: 0.65rem 1rem;
   margin: 0.75rem 0;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: rgba(113, 113, 122, 0.08);
   font-style: italic;
 }
@@ -106,7 +187,7 @@
 
 .folio-editor pre {
   padding: 0.75rem 1rem;
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   background: rgba(113, 113, 122, 0.09);
   overflow-x: auto;
   margin: 0.75rem 0;
@@ -152,7 +233,7 @@
 
 .folio-editor img {
   max-width: 100%;
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   margin: 0.75rem 0;
 }
 
