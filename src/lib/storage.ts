@@ -93,404 +93,156 @@ export function extractTagsFromText(text: string): string[] {
   return Array.from(unique);
 }
 
+export const STARTER_DOC_IDS = new Set([
+  'doc-starter-guide',
+  // Legacy demo IDs so returning testers can clear old samples in one click
+  'doc-welcome-note',
+  'doc-cornell-notebook',
+  'doc-whiteboard-roadmap',
+  'doc-quick-ideas',
+]);
+
+export const STARTER_DECK_IDS = new Set(['deck-starter', 'deck-biologi']);
+
+export const LEGACY_DEMO_FOLDER_IDS = new Set(['folder-kerja', 'folder-pribadi']);
+
 export function createStarterWorkspace(): WorkspaceState {
   const now = Date.now();
-  const hour = 3600 * 1000;
-  const day = 24 * hour;
 
-  const studyPage1 = createBlankPage('cornell', 'cream', 820, 1080);
-  const mainLayerId = studyPage1.layers[0].id;
-  studyPage1.bookmarked = true;
-  studyPage1.textBoxes = [
+  const starterPage = createBlankPage('cornell', 'cream', 820, 1080);
+  const mainLayerId = starterPage.layers[0].id;
+  starterPage.bookmarked = true;
+  starterPage.textBoxes = [
     {
-      id: 'tb-title',
+      id: 'tb-start-title',
       layerId: mainLayerId,
       x: 42,
       y: 54,
-      width: 520,
+      width: 560,
       height: 40,
-      text: 'Sistem Saraf & Plastisitas Sinaptik — Bab 4',
+      text: 'Coba Mode Kanvas & Active Recall',
       fontSize: 22,
       color: '#292524',
       bold: true,
       align: 'left',
     },
     {
-      id: 'tb-cue',
+      id: 'tb-start-cue',
       layerId: mainLayerId,
       x: 40,
       y: 152,
       width: 175,
       height: 110,
-      text: 'Apa mekanisme utama Long-Term Potentiation (LTP)?',
+      text: 'Tips menghafal lebih cepat?',
       fontSize: 14,
       color: '#92400E',
       bold: true,
       align: 'left',
     },
     {
-      id: 'tb-body',
+      id: 'tb-start-body',
       layerId: mainLayerId,
       x: 252,
       y: 146,
       width: 510,
-      height: 210,
-      text: '1. Aktivasi reseptor NMDA memicu masuknya ion Ca2+ ke post-sinaps.\n2. Penguatan koneksi sinaps berulang meningkatkan efisiensi transmisi sinyal.\n3. Klik selotip kuning di bawah untuk latihan Active Recall!',
+      height: 150,
+      text: '1. Coret, stabilo, atau gambar diagram langsung di sini.\n2. Pakai Tape Tool di bawah untuk menutup poin penting.\n3. Klik selotip kuning di bawah untuk mengetes ingatanmu!',
       fontSize: 15,
       color: '#292524',
       bold: false,
       align: 'left',
     },
     {
-      id: 'tb-answer',
+      id: 'tb-start-answer',
       layerId: mainLayerId,
       x: 254,
-      y: 344,
-      width: 440,
+      y: 312,
+      width: 470,
       height: 44,
-      text: 'Jawaban Kunci: Reseptor AMPA & NMDA di Hipokampus',
+      text: 'Kunci: Tutup jawaban, tebak dulu, baru intip (Active Recall)',
       fontSize: 15,
       color: '#1D4ED8',
       bold: true,
       align: 'left',
     },
   ];
-  studyPage1.tapeStrips = [
+  starterPage.tapeStrips = [
     {
-      id: 'tape-demo-1',
+      id: 'tape-starter-1',
       layerId: mainLayerId,
-      x: 374,
-      y: 340,
-      width: 318,
+      x: 318,
+      y: 308,
+      width: 410,
       height: 36,
       color: '#F59E0B',
       pattern: 'stripes',
       revealed: false,
-      label: 'Klik untuk intip jawaban',
-    },
-  ];
-  studyPage1.stickyNotes = [
-    {
-      id: 'sticky-demo-1',
-      layerId: mainLayerId,
-      x: 548,
-      y: 445,
-      width: 215,
-      height: 155,
-      text: 'Tips Belajar:\nGunakan Tape Tool di toolbar untuk menutup rumus penting, lalu klik saat mengulang materi.',
-      color: 'yellow',
-    },
-  ];
-  studyPage1.shapes = [
-    {
-      id: 'shape-demo-1',
-      layerId: mainLayerId,
-      kind: 'rect',
-      x1: 260,
-      y1: 455,
-      x2: 490,
-      y2: 525,
-      strokeColor: '#2563EB',
-      fillColor: 'rgba(37, 99, 235, 0.08)',
-      strokeWidth: 2,
-    },
-    {
-      id: 'shape-demo-2',
-      layerId: mainLayerId,
-      kind: 'arrow',
-      x1: 375,
-      y1: 528,
-      x2: 375,
-      y2: 590,
-      strokeColor: '#2563EB',
-      fillColor: 'transparent',
-      strokeWidth: 2.5,
-    },
-    {
-      id: 'shape-demo-3',
-      layerId: mainLayerId,
-      kind: 'ellipse',
-      x1: 270,
-      y1: 595,
-      x2: 480,
-      y2: 675,
-      strokeColor: '#059669',
-      fillColor: 'rgba(5, 150, 105, 0.09)',
-      strokeWidth: 2,
-    },
-  ];
-  studyPage1.textBoxes.push(
-    {
-      id: 'tb-diag-1',
-      layerId: mainLayerId,
-      x: 278,
-      y: 477,
-      width: 194,
-      height: 30,
-      text: 'Stimulasi Berulang',
-      fontSize: 14,
-      color: '#1E40AF',
-      bold: true,
-      align: 'center',
-    },
-    {
-      id: 'tb-diag-2',
-      layerId: mainLayerId,
-      x: 288,
-      y: 622,
-      width: 174,
-      height: 30,
-      text: 'Memori Jangka Panjang',
-      fontSize: 13,
-      color: '#065F46',
-      bold: true,
-      align: 'center',
-    }
-  );
-
-  const studyPage2 = createBlankPage('dotted', 'cream', 820, 1080);
-
-  const whiteboardPage = createBlankPage('dotted', 'white', 2400, 1600);
-  const wbLayer = whiteboardPage.layers[0].id;
-  whiteboardPage.shapes = [
-    {
-      id: 'wb-s1',
-      layerId: wbLayer,
-      kind: 'rect',
-      x1: 280,
-      y1: 240,
-      x2: 540,
-      y2: 340,
-      strokeColor: '#18181B',
-      fillColor: 'rgba(217, 119, 6, 0.12)',
-      strokeWidth: 2.5,
-    },
-    {
-      id: 'wb-s2',
-      layerId: wbLayer,
-      kind: 'arrow',
-      x1: 545,
-      y1: 290,
-      x2: 660,
-      y2: 220,
-      strokeColor: '#71717A',
-      fillColor: 'transparent',
-      strokeWidth: 2,
-    },
-    {
-      id: 'wb-s3',
-      layerId: wbLayer,
-      kind: 'arrow',
-      x1: 545,
-      y1: 290,
-      x2: 660,
-      y2: 375,
-      strokeColor: '#71717A',
-      fillColor: 'transparent',
-      strokeWidth: 2,
-    },
-  ];
-  whiteboardPage.textBoxes = [
-    {
-      id: 'wb-t1',
-      layerId: wbLayer,
-      x: 300,
-      y: 274,
-      width: 220,
-      height: 36,
-      text: 'Roadmap Peluncuran Q3',
-      fontSize: 18,
-      color: '#18181B',
-      bold: true,
-      align: 'center',
-    },
-  ];
-  whiteboardPage.stickyNotes = [
-    {
-      id: 'wb-st1',
-      layerId: wbLayer,
-      x: 670,
-      y: 150,
-      width: 220,
-      height: 135,
-      text: 'Riset Pengguna\n• Wawancara 12 responden\n• Uji prototipe navigasi',
-      color: 'mint',
-    },
-    {
-      id: 'wb-st2',
-      layerId: wbLayer,
-      x: 670,
-      y: 325,
-      width: 220,
-      height: 135,
-      text: 'Target Rilis\n• Impor PDF & PPTX lancar\n• Ekspor catatan 1-klik',
-      color: 'sky',
+      label: 'Klik selotip ini untuk intip jawaban',
     },
   ];
 
   return {
     folders: [
-      { id: 'folder-kuliah', name: 'Kuliah & Riset', color: '#2563EB', parentId: null, createdAt: now - 10 * day },
-      { id: 'folder-kerja', name: 'Proyek & Kerja', color: '#D97706', parentId: null, createdAt: now - 8 * day },
-      { id: 'folder-pribadi', name: 'Catatan Pribadi', color: '#16A34A', parentId: null, createdAt: now - 5 * day },
+      { id: 'folder-kuliah', name: 'Kuliah', color: '#2563EB', parentId: null, createdAt: now },
     ],
-    smartFolders: [
-      {
-        id: 'smart-tasks',
-        name: 'Tugas Belum Selesai',
-        color: '#D97706',
-        rules: { hasUncheckedTasks: true },
-      },
-      {
-        id: 'smart-imported',
-        name: 'Dokumen Impor (PDF/PPT/DOC)',
-        color: '#2563EB',
-        rules: { importedOnly: true },
-      },
-    ],
+    smartFolders: [],
     docs: [
       {
-        id: 'doc-welcome-note',
-        title: 'Panduan Cepat FolioNote & Rencana Mingguan',
+        id: 'doc-starter-guide',
+        title: 'Mulai di Sini — FolioNote',
         kind: 'note',
-        folderId: 'folder-kerja',
-        pinned: true,
-        isQuickNote: false,
-        lockedPinHash: null,
-        tags: ['produktif', 'panduan', 'kerja'],
-        createdAt: now - 2 * day,
-        updatedAt: now - hour * 0.5,
-        deletedAt: null,
-        coverColor: '#D97706',
-        coverPattern: 'linen',
-        noteHtml: `<p>Selamat datang di <strong>FolioNote</strong> — ruang kerja gabungan <em>Apple Notes</em> dan <em>Goodnotes</em> dengan dukungan upload & edit <strong>PDF, PPTX, dan DOCX</strong> langsung di browser.</p>
-<p>Coba ketik rumus matematika langsung lalu tekan spasi setelah tanda sama dengan, contoh: <code>125000 * 4 = 500000</code> atau <code>(45 + 15) / 2 = 30</code>. Kamu juga bisa mengetik <code>[[</code> untuk menautkan catatan lain, dan <code>#tag</code> untuk mengelompokkan otomatis. #produktif #panduan #kerja</p>
-<h2>Ringkasan Anggaran Proyek</h2>
-<table><thead><tr><th>Item</th><th>Qty</th><th>Estimasi</th></tr></thead><tbody><tr><td>Desain Sistem UI</td><td>1 paket</td><td>Rp 4.500.000</td></tr><tr><td>Pengujian Usabilitas</td><td>5 sesi</td><td>Rp 1.750.000</td></tr></tbody></table>`,
-        tasks: [
-          { id: 't-1', text: 'Coba upload file PDF, PPTX, atau DOCX lewat tombol Impor di sidebar', checked: false },
-          { id: 't-2', text: 'Buka Notebook "Catatan Biologi — Cornell Notes" dan klik selotip kuning', checked: false },
-          { id: 't-3', text: 'Coba mode Gelap / Terang di kanan atas tab dokumen', checked: true },
-        ],
-        autoSortTasks: true,
-        sections: [
-          {
-            id: 'sec-1',
-            heading: 'Pintasan & Trik Cepat (Klik untuk lipat/buka)',
-            content:
-              '• Klik tombol Impor PDF/PPTX/DOCX di kiri atau seret file langsung ke layar.\n• File DOCX otomatis terbuka di editor teks kaya yang bisa diedit penuh & diekspor kembali ke .doc/.md.\n• File PPTX otomatis diubah menjadi halaman slide 16:9 dengan kotak teks yang bisa diedit + dicoret.\n• File PDF menjadi notebook yang bisa diberi stabilo, catatan tangan, selotip belajar, dan diekspor ke PDF baru.',
-            collapsed: false,
-          },
-        ],
-        serifFont: false,
-        pages: [],
-        outlines: [],
-        activePageIndex: 0,
-      },
-      {
-        id: 'doc-cornell-notebook',
-        title: 'Catatan Biologi — Cornell Notes',
-        kind: 'notebook',
         folderId: 'folder-kuliah',
         pinned: true,
         isQuickNote: false,
         lockedPinHash: null,
-        tags: ['kuliah', 'biologi', 'ujian'],
-        createdAt: now - 3 * day,
-        updatedAt: now - hour * 2,
+        tags: ['kuliah', 'panduan'],
+        createdAt: now,
+        updatedAt: now,
         deletedAt: null,
-        coverColor: '#1D4ED8',
-        coverPattern: 'grid',
-        noteHtml: '',
+        coverColor: '#D97706',
+        coverPattern: 'linen',
+        coverIcon: '✨',
+        themeAccent: '#D97706',
+        titleFont: 'serif',
+        notePaperStyle: 'grid',
+        noteHtml: `<p>Hai, selamat datang di <strong>FolioNote</strong>! Satu buku di sini bisa menampung <strong>Catatan</strong>, <strong>Kanvas/PDF</strong>, dan <strong>Kartu Hafalan</strong> sekaligus — jadi materi kuliahmu nggak tercecer.</p>
+<h2>Langkah cepat 1 menit</h2>
+<ul>
+  <li><strong>Buat atau impor materi</strong>: tekan tombol <strong>+</strong> di kanan bawah untuk membuat Catatan, Notebook, Whiteboard, atau <em>Impor PDF / PPTX / DOCX</em>.</li>
+  <li><strong>Hias catatan &amp; sampul</strong>: pakai menu <strong>Hias</strong> di editor untuk gaya kertas, stabilo pastel, callout, washi tape, dan stempel. Klik <strong>Sampul</strong> di kanan atas buku untuk ganti warna, ikon, font judul, atau upload foto sampul.</li>
+  <li><strong>Latih hafalan</strong>: pindah ke tab <strong>Kanvas</strong> di atas untuk coba selotip <em>active recall</em>, atau buka tab <strong>Kartu</strong> &amp; <strong>Belajar</strong> untuk Pomodoro, flashcard, dan kuis kilat.</li>
+  <li><strong>Ajak Lio ngobrol</strong>: klik tombol <strong>Lio</strong> di kanan atas buku (atau tab <strong>Lio</strong> di bawah) untuk merangkum isi buku dan bikin kartu otomatis.</li>
+</ul>
+<p>Trik kecil: ketik <code>125000 * 4 = </code> lalu tekan spasi untuk hitung cepat, dan pakai <code>#tag</code> seperti #kuliah supaya gampang dicari.</p>`,
         tasks: [],
         autoSortTasks: true,
         sections: [],
         serifFont: false,
-        pages: [studyPage1, studyPage2],
-        outlines: [
-          { id: 'out-1', title: 'Bab 4: Plastisitas Sinaptik & LTP', pageIndex: 0 },
-          { id: 'out-2', title: 'Sketsa & Latihan Soal', pageIndex: 1 },
-        ],
-        activePageIndex: 0,
-      },
-      {
-        id: 'doc-whiteboard-roadmap',
-        title: 'Papan Ide & Mindmap Q3',
-        kind: 'whiteboard',
-        folderId: 'folder-kerja',
-        pinned: false,
-        isQuickNote: false,
-        lockedPinHash: null,
-        tags: ['mindmap', 'kerja'],
-        createdAt: now - 4 * day,
-        updatedAt: now - day,
-        deletedAt: null,
-        coverColor: '#0F766E',
-        coverPattern: 'arch',
-        noteHtml: '',
-        tasks: [],
-        autoSortTasks: true,
-        sections: [],
-        serifFont: false,
-        pages: [whiteboardPage],
-        outlines: [],
-        activePageIndex: 0,
-      },
-      {
-        id: 'doc-quick-ideas',
-        title: 'Catatan Kilat & Daftar Bacaan',
-        kind: 'note',
-        folderId: 'folder-pribadi',
-        pinned: false,
-        isQuickNote: true,
-        lockedPinHash: null,
-        tags: ['bacaan', 'ide'],
-        createdAt: now - 6 * day,
-        updatedAt: now - 2 * day,
-        deletedAt: null,
-        coverColor: '#15803D',
-        coverPattern: 'minimal',
-        noteHtml: `<p>Daftar buku dan artikel yang ingin diringkas minggu ini #bacaan #ide:</p>
-<blockquote>"Menulis catatan yang baik bukan sekadar menyalin informasi, melainkan menata ulang cara berpikir kita."</blockquote>
-<ul><li><em>The Design of Everyday Things</em> — Don Norman</li><li><em>Make It Stick</em> — Active Recall & Spaced Repetition</li></ul>`,
-        tasks: [
-          { id: 'q-1', text: 'Buat 5 kartu flashcard dari Bab 4 Biologi', checked: false },
-          { id: 'q-2', text: 'Rapikan struktur folder kuliah semester ini', checked: false },
-        ],
-        autoSortTasks: false,
-        sections: [],
-        serifFont: true,
-        pages: [],
-        outlines: [],
+        pages: [starterPage],
+        outlines: [{ id: 'out-start-1', title: 'Coba Kanvas & Active Recall', pageIndex: 0 }],
         activePageIndex: 0,
       },
     ],
     decks: [
       {
-        id: 'deck-biologi',
-        title: 'Biologi — Plastisitas Sinaptik',
-        color: '#2563EB',
-        sourceDocId: 'doc-cornell-notebook',
-        createdAt: now - 2 * day,
-        updatedAt: now - hour * 3,
+        id: 'deck-starter',
+        title: 'Tips Belajar Cepat',
+        color: '#D97706',
+        sourceDocId: 'doc-starter-guide',
+        createdAt: now,
+        updatedAt: now,
         cards: [
           {
-            id: 'c-1',
-            front: 'Apa yang dimaksud dengan Long-Term Potentiation (LTP)?',
-            back: 'Penguatan transmisi sinyal antar neuron secara jangka panjang akibat stimulasi sinaptik berulang.',
+            id: 'c-start-1',
+            front: 'Apa bedanya Active Recall dengan membaca ulang catatan?',
+            back: 'Active Recall memaksa otak menarik informasi dari ingatan (lewat flashcard, kuis, atau selotip penutup), jadi materi jauh lebih cepat menempel.',
             status: 'new',
           },
           {
-            id: 'c-2',
-            front: 'Reseptor utama apa yang berperan membuka kanal ion Ca2+ saat LTP?',
-            back: 'Reseptor NMDA (dan diikuti peningkatan densitas reseptor AMPA di membran post-sinaps).',
-            status: 'learning',
-          },
-          {
-            id: 'c-3',
-            front: 'Apa manfaat metode Active Recall (Tape Tool & Flashcards)?',
-            back: 'Memaksa otak mengambil informasi secara aktif dari memori sehingga retensi jauh lebih kuat daripada membaca ulang pasif.',
-            status: 'mastered',
+            id: 'c-start-2',
+            front: 'Di mana tempat mengubah buku ini menjadi flashcard atau kuis otomatis?',
+            back: 'Buka tab Kartu di dalam buku, atau tanya langsung ke Lio dan klik tombol bikin flashcard / Kuis Kilat di tab Belajar.',
+            status: 'new',
           },
         ],
       },

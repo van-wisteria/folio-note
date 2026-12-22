@@ -24,6 +24,7 @@ import {
   ListOrdered,
   Lock,
   Minus,
+  Palette,
   Pin,
   Plus,
   Printer,
@@ -38,6 +39,7 @@ import {
 import type { ChecklistTask, CollapsibleSection, WorkspaceDoc } from '../types/workspace';
 import { exportRichDocToMarkdown, exportRichDocToWord, printRichDocToPdf } from '../lib/documentIO';
 import { extractTagsFromText } from '../lib/storage';
+import { getTitleFontClass } from './BookCoverModal';
 import { ImageEditorModal } from './ImageEditorModal';
 
 interface RichNoteEditorProps {
@@ -126,11 +128,52 @@ function evaluateMathExpression(expr: string): number | null {
 }
 
 const HIGHLIGHT_SWATCHES = [
-  { label: 'Kuning', color: '#FEF08A' },
-  { label: 'Hijau', color: '#BBF7D0' },
-  { label: 'Biru', color: '#BAE6FD' },
+  { label: 'Kuning Pastel', color: '#FEF08A' },
+  { label: 'Peach Hangat', color: '#FED7AA' },
+  { label: 'Hijau Sage', color: '#BBF7D0' },
+  { label: 'Biru Awan', color: '#BAE6FD' },
+  { label: 'Lavender', color: '#DDD6FE' },
   { label: 'Merah Muda', color: '#FECDD3' },
   { label: 'Hapus', color: 'transparent' },
+];
+
+const PAPER_STYLE_OPTIONS: { id: NonNullable<WorkspaceDoc['notePaperStyle']>; label: string }[] = [
+  { id: 'plain', label: 'Polos' },
+  { id: 'lined', label: 'Bergaris' },
+  { id: 'dotted', label: 'Titik' },
+  { id: 'grid', label: 'Kotak' },
+  { id: 'cream', label: 'Krem' },
+];
+
+const TITLE_FONT_OPTIONS: { id: NonNullable<WorkspaceDoc['titleFont']>; label: string }[] = [
+  { id: 'display', label: 'Modern' },
+  { id: 'serif', label: 'Klasik' },
+  { id: 'handwriting', label: 'Tangan' },
+  { id: 'mono', label: 'Mono' },
+];
+
+const CALLOUT_TEMPLATES: { tone: 'info' | 'tip' | 'important' | 'definition'; label: string; emoji: string; hint: string }[] = [
+  { tone: 'info', label: 'Info', emoji: '💡', hint: 'Tulis penjelasan tambahan atau konteks di sini...' },
+  { tone: 'tip', label: 'Tips', emoji: '🌿', hint: 'Tulis trik cepat atau cara mudah mengingat...' },
+  { tone: 'important', label: 'Penting', emoji: '🔥', hint: 'Bagian ini sering keluar saat ujian atau evaluasi...' },
+  { tone: 'definition', label: 'Definisi', emoji: '📖', hint: 'Tulis definisi resmi atau rumus kunci di sini...' },
+];
+
+const WASHI_OPTIONS: { id: 'amber' | 'sage' | 'rose' | 'sky' | 'lavender'; label: string; color: string }[] = [
+  { id: 'amber', label: 'Kuning Garis', color: '#FDE047' },
+  { id: 'sage', label: 'Sage Daun', color: '#A7F3D0' },
+  { id: 'rose', label: 'Mawar Pastel', color: '#FECDD3' },
+  { id: 'sky', label: 'Biru Awan', color: '#BAE6FD' },
+  { id: 'lavender', label: 'Lavender', color: '#DDD6FE' },
+];
+
+const STAMP_OPTIONS = [
+  { label: 'PENTING', emoji: '⭐', color: '#B45309' },
+  { label: 'UJIAN', emoji: '🎯', color: '#BE123C' },
+  { label: 'RUMUS', emoji: '📐', color: '#1D4ED8' },
+  { label: 'SELESAI', emoji: '✅', color: '#15803D' },
+  { label: 'IDE', emoji: '💡', color: '#6D28D9' },
+  { label: 'REVIEW', emoji: '🔁', color: '#0F766E' },
 ];
 
 export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
@@ -153,6 +196,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
 
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
+  const [showDecorateMenu, setShowDecorateMenu] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showLinkPicker, setShowLinkPicker] = useState(false);
   const [linkQuery, setLinkQuery] = useState('');
@@ -743,6 +787,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                 onClick={() => {
                   setShowFormatMenu((v) => !v);
                   setShowHighlightMenu(false);
+                  setShowDecorateMenu(false);
                   setShowExportMenu(false);
                 }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap ${
@@ -798,6 +843,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             onClick={() => {
               setShowHighlightMenu((v) => !v);
               setShowFormatMenu(false);
+              setShowDecorateMenu(false);
               setShowExportMenu(false);
             }}
             className={`p-1.5 rounded-xl transition-colors ${
@@ -875,6 +921,25 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
             <Link2 className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">Tautan</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowDecorateMenu((v) => !v);
+              setShowFormatMenu(false);
+              setShowHighlightMenu(false);
+              setShowExportMenu(false);
+            }}
+            className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+              showDecorateMenu
+                ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                : 'text-amber-700 dark:text-amber-300 hover:bg-amber-500/12'
+            }`}
+            title="Hias Catatan: Kertas, Font, Callout, Washi Tape & Stempel"
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Hias</span>
+          </button>
         </div>
 
         {/* Right Controls */}
@@ -938,6 +1003,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
               setShowExportMenu((v) => !v);
               setShowFormatMenu(false);
               setShowHighlightMenu(false);
+              setShowDecorateMenu(false);
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap ${
               showExportMenu
@@ -1028,12 +1094,156 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
                     setShowHighlightMenu(false);
                   }}
                   title={sw.label}
-                  className="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600 transition-transform hover:scale-110 flex items-center justify-center text-[10px]"
+                  className="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600 transition-transform hover:scale-110 flex items-center justify-center text-[10px] cursor-pointer"
                   style={{ backgroundColor: sw.color === 'transparent' ? undefined : sw.color }}
                 >
                   {sw.color === 'transparent' ? '×' : ''}
                 </button>
               ))}
+            </div>
+          )}
+
+          {showDecorateMenu && (
+            <div className="absolute left-2 right-2 sm:left-auto sm:right-24 top-full mt-2 w-auto sm:w-[340px] max-w-[92vw] rounded-3xl glass-float p-4 z-40 space-y-4">
+              {/* Paper Style */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Gaya Kertas Catatan
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAPER_STYLE_OPTIONS.map((opt) => {
+                    const active = (doc.notePaperStyle || 'plain') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            notePaperStyle: opt.id,
+                            updatedAt: Date.now(),
+                          }))
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
+                          active
+                            ? 'bg-amber-600 text-white'
+                            : 'glass-tile text-zinc-700 dark:text-zinc-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Title Font */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Font Judul
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {TITLE_FONT_OPTIONS.map((f) => {
+                    const active = (doc.titleFont || (doc.serifFont ? 'serif' : 'display')) === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            titleFont: f.id,
+                            serifFont: f.id === 'serif',
+                            updatedAt: Date.now(),
+                          }))
+                        }
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer ${
+                          active
+                            ? 'bg-amber-600 text-white'
+                            : 'glass-tile text-zinc-700 dark:text-zinc-200'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Aesthetic Callouts */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Blok Callout Estetik
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {CALLOUT_TEMPLATES.map((c) => (
+                    <button
+                      key={c.tone}
+                      type="button"
+                      onClick={() => {
+                        insertHtmlAtCursor(
+                          `<div class="folio-callout" data-tone="${c.tone}"><div class="folio-callout-title">${c.emoji} ${c.label}</div><p>${c.hint}</p></div><p><br></p>`
+                        );
+                        setShowDecorateMenu(false);
+                      }}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl glass-tile text-xs font-medium text-zinc-800 dark:text-zinc-100 cursor-pointer"
+                    >
+                      <span>{c.emoji}</span>
+                      <span>{c.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Washi Tape */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Washi Tape Pembatas
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {WASHI_OPTIONS.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      title={w.label}
+                      onClick={() => {
+                        insertHtmlAtCursor(
+                          `<div class="folio-washi" data-washi="${w.id}">✦ Catatan Penting ✦</div><p><br></p>`
+                        );
+                        setShowDecorateMenu(false);
+                      }}
+                      className="flex-1 h-6 rounded-sm border border-black/10 hover:scale-105 transition-transform cursor-pointer"
+                      style={{ backgroundColor: w.color }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Cute Study Stamps */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Stempel & Stiker
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {STAMP_OPTIONS.map((st) => (
+                    <button
+                      key={st.label}
+                      type="button"
+                      onClick={() => {
+                        insertHtmlAtCursor(
+                          `<span class="folio-stamp" style="color:${st.color}">${st.emoji} ${st.label}</span>&nbsp;`
+                        );
+                        setShowDecorateMenu(false);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border border-dashed hover:scale-105 transition-transform cursor-pointer"
+                      style={{ color: st.color, borderColor: st.color }}
+                    >
+                      <span>{st.emoji}</span>
+                      <span>{st.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1117,7 +1327,17 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
       <div
         ref={scrollContainerRef}
         onScroll={updateOverlays}
-        className="relative flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 -mt-[56px] pt-[88px] pb-20"
+        className={`relative flex-1 overflow-y-auto px-5 sm:px-10 lg:px-16 -mt-[56px] pt-[88px] pb-24 transition-colors ${
+          doc.notePaperStyle === 'lined'
+            ? 'note-paper-lined'
+            : doc.notePaperStyle === 'dotted'
+              ? 'note-paper-dotted'
+              : doc.notePaperStyle === 'grid'
+                ? 'note-paper-grid'
+                : doc.notePaperStyle === 'cream'
+                  ? 'note-paper-cream'
+                  : ''
+        }`}
       >
         {/* Floating Contextual Table Bar (never steals focus!) */}
         {tableOverlay && (
@@ -1314,14 +1534,17 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = ({
               onChange((prev) => ({ ...prev, title, updatedAt: Date.now() }));
             }}
             placeholder="Judul catatan..."
-            className={`w-full bg-transparent text-2xl md:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none mb-4 ${
-              doc.serifFont ? 'font-serif' : ''
-            }`}
+            className={`w-full bg-transparent font-bold tracking-tight text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none mb-4 ${getTitleFontClass(
+              doc.titleFont || (doc.serifFont ? 'serif' : 'display')
+            )} ${doc.titleFont === 'handwriting' ? 'text-4xl md:text-5xl' : 'text-2xl md:text-3xl'}`}
           />
 
           {/* Quiet Inline Tag Line (Zero Pills) */}
           {doc.tags.length > 0 && (
-            <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 mb-5 font-medium">
+            <div
+              className="flex items-center gap-2 text-xs mb-5 font-medium"
+              style={{ color: doc.themeAccent || undefined }}
+            >
               {doc.tags.map((t, i) => (
                 <React.Fragment key={t}>
                   {i > 0 && <span className="text-zinc-400">·</span>}

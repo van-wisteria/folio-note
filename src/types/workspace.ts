@@ -200,6 +200,11 @@ export interface WorkspaceDoc {
   deletedAt: number | null; // 30-day trash TTL
   coverColor: string;
   coverPattern: 'minimal' | 'linen' | 'grid' | 'arch' | 'stripe';
+  coverImage?: string; // Custom uploaded book cover image (data URL)
+  coverIcon?: string; // Optional decorative emoji/icon badge on cover
+  themeAccent?: string; // Custom per-book accent color hex
+  titleFont?: 'display' | 'serif' | 'handwriting' | 'mono';
+  notePaperStyle?: 'plain' | 'lined' | 'dotted' | 'grid' | 'cream';
   sourceFileName?: string;
   // Apple Notes / DOCX rich fields
   noteHtml: string;

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   Bookmark,
   BookOpen,
   CheckSquare,
@@ -9,6 +8,7 @@ import {
   FolderPlus,
   GraduationCap,
   Infinity as InfinityIcon,
+  Pencil,
   Pin,
   Plus,
   Presentation,
@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { DocKind, Folder, StudyDeck, WorkspaceDoc } from '../types/workspace';
+import { coverPatternStyle, getTitleFontClass } from './BookCoverModal';
 
 interface HomeViewProps {
   docs: WorkspaceDoc[];
@@ -33,6 +34,9 @@ interface HomeViewProps {
   onCreateFolder: (name: string) => void;
   onImportClick: () => void;
   onOpenDeck: (deckId?: string) => void;
+  onCustomizeCover?: (docId: string) => void;
+  hasSampleData?: boolean;
+  onClearSamples?: () => void;
 }
 
 function docKindLabel(kind: DocKind): string {
@@ -100,24 +104,30 @@ function getGreeting(): string {
 interface BookCoverCardProps {
   doc: WorkspaceDoc;
   accentColor?: string;
+  cardCount?: number;
   onOpen: () => void;
   onTogglePin: () => void;
+  onCustomizeCover?: () => void;
 }
 
 const BookCoverCard: React.FC<BookCoverCardProps> = ({
   doc,
   accentColor,
+  cardCount = 0,
   onOpen,
   onTogglePin,
+  onCustomizeCover,
 }) => {
   const isCanvas = doc.kind !== 'note' && doc.kind !== 'docx';
-  const firstBg = doc.pages[0]?.backgroundImage;
+  const coverBgImage = doc.coverImage || doc.pages[0]?.backgroundImage;
+  const hasFullCover = Boolean(coverBgImage || doc.coverImage || isCanvas);
   const preview = doc.lockedPinHash
     ? 'Terkunci dengan PIN'
     : isCanvas
       ? doc.pages[0]?.extractedText || ''
       : stripHtmlPreview(doc.noteHtml) || 'Lembar kosong — klik untuk mulai menulis.';
-  const spineColor = isCanvas ? doc.coverColor || accentColor || '#D97706' : accentColor || '#D97706';
+  const spineColor = doc.themeAccent || (isCanvas ? doc.coverColor : accentColor) || '#D97706';
+  const titleFont = doc.titleFont || (doc.serifFont ? 'serif' : isCanvas ? 'display' : 'serif');
 
   return (
     <div
@@ -133,18 +143,19 @@ const BookCoverCard: React.FC<BookCoverCardProps> = ({
       className="group relative w-[150px] sm:w-[164px] h-[204px] shrink-0 rounded-r-2xl rounded-l-[5px] overflow-hidden flex flex-col justify-between text-left cursor-pointer transition-all duration-200 hover:-translate-y-2 hover:shadow-[0_18px_32px_-12px_rgba(15,23,42,0.28)] dark:hover:shadow-[0_20px_34px_-12px_rgba(0,0,0,0.7)] shadow-[0_10px_22px_-10px_rgba(15,23,42,0.20)] dark:shadow-[0_12px_24px_-10px_rgba(0,0,0,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       style={{
         borderLeft: `6px solid ${spineColor}`,
-        background: isCanvas && !firstBg ? doc.coverColor : undefined,
+        backgroundColor: hasFullCover && !coverBgImage ? doc.coverColor : undefined,
+        ...(hasFullCover && !coverBgImage ? coverPatternStyle(doc.coverPattern) : {}),
       }}
     >
-      {/* Thumbnail for PDF / PPTX / Canvas with image background */}
-      {firstBg && (
+      {/* Thumbnail for custom cover image / PDF / PPTX */}
+      {coverBgImage && (
         <>
           <img
-            src={firstBg}
+            src={coverBgImage}
             alt={doc.title}
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/18 to-black/12" />
         </>
       )}
 
@@ -159,7 +170,7 @@ const BookCoverCard: React.FC<BookCoverCardProps> = ({
       />
 
       {/* Light/Dark Paper surface for text notes */}
-      {!isCanvas && !firstBg && (
+      {!hasFullCover && (
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-br from-[#FFFCF5] via-[#FBF7EE] to-[#F1EAE0] dark:from-[#232530] dark:via-[#1E202B] dark:to-[#181A23]"
@@ -167,71 +178,98 @@ const BookCoverCard: React.FC<BookCoverCardProps> = ({
       )}
 
       {/* Cover grain highlight for colored notebooks */}
-      {isCanvas && !firstBg && (
+      {hasFullCover && !coverBgImage && (
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-br from-white/18 via-transparent to-black/22"
         />
       )}
 
-      {/* Top row: format badge + pin ribbon */}
-      <div className="relative z-10 flex items-start justify-between gap-2 p-3">
-        <span
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tracking-wide ${
-            isCanvas || firstBg
-              ? 'bg-black/25 text-white/95 backdrop-blur-xs'
-              : 'bg-black/[0.05] dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
-          }`}
-        >
-          {docKindIcon(doc.kind, 'w-2.5 h-2.5')}
-          {docKindLabel(doc.kind)}
-        </span>
+      {/* Top row: format badge / cover icon + pin/edit */}
+      <div className="relative z-10 flex items-start justify-between gap-1.5 p-3">
+        {doc.coverIcon ? (
+          <span className="text-lg leading-none drop-shadow-xs">{doc.coverIcon}</span>
+        ) : (
+          <span
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tracking-wide ${
+              hasFullCover
+                ? 'bg-black/25 text-white/95 backdrop-blur-xs'
+                : 'bg-black/[0.05] dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
+            {docKindIcon(doc.kind, 'w-2.5 h-2.5')}
+            {docKindLabel(doc.kind)}
+          </span>
+        )}
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onTogglePin();
-          }}
-          title={doc.pinned ? 'Lepas Sematan' : 'Sematkan'}
-          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-            doc.pinned
-              ? 'opacity-100 bg-amber-500 text-white shadow-xs'
-              : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 bg-white/75 dark:bg-zinc-900/75 text-zinc-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 backdrop-blur-xs'
-          }`}
-        >
-          {doc.pinned ? <Bookmark className="w-3 h-3 fill-current" /> : <Pin className="w-3 h-3" />}
-        </button>
+        <div className="flex items-center gap-1">
+          {onCustomizeCover && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCustomizeCover();
+              }}
+              title="Hias sampul buku"
+              className="p-1.5 rounded-lg opacity-0 lg:group-hover:opacity-100 bg-white/75 dark:bg-zinc-900/75 text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-zinc-800 backdrop-blur-xs transition-all cursor-pointer"
+            >
+              <Pencil className="w-2.5 h-2.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePin();
+            }}
+            title={doc.pinned ? 'Lepas Sematan' : 'Sematkan'}
+            className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+              doc.pinned
+                ? 'opacity-100 bg-amber-500 text-white shadow-xs'
+                : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 bg-white/75 dark:bg-zinc-900/75 text-zinc-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 backdrop-blur-xs'
+            }`}
+          >
+            {doc.pinned ? <Bookmark className="w-3 h-3 fill-current" /> : <Pin className="w-3 h-3" />}
+          </button>
+        </div>
       </div>
 
       {/* Middle/Bottom typography plate */}
       <div className="relative z-10 p-3.5 pt-2 flex flex-col gap-1.5">
-        {!isCanvas && !firstBg && (
+        {!hasFullCover && (
           <p className="text-[10.5px] leading-relaxed text-zinc-600/85 dark:text-zinc-400 line-clamp-4 mb-2 border-t border-black/[0.06] dark:border-white/[0.07] pt-2">
             {preview}
           </p>
         )}
 
         <h3
-          className={`text-[13.5px] font-semibold leading-snug line-clamp-2 ${
-            isCanvas || firstBg
+          className={`leading-snug line-clamp-2 ${getTitleFontClass(titleFont)} ${
+            titleFont === 'handwriting' ? 'text-[19px] font-bold' : 'text-[13.5px] font-semibold'
+          } ${
+            hasFullCover
               ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]'
               : 'text-zinc-900 dark:text-zinc-50'
           }`}
-          style={{ fontFamily: isCanvas ? 'var(--font-display)' : 'var(--font-serif)' }}
         >
           {doc.title || 'Tanpa Judul'}
         </h3>
 
         <div
           className={`flex items-center justify-between text-[10px] tabular-nums ${
-            isCanvas || firstBg
-              ? 'text-white/80'
-              : 'text-zinc-500 dark:text-zinc-400'
+            hasFullCover ? 'text-white/80' : 'text-zinc-500 dark:text-zinc-400'
           }`}
         >
           <span>{formatRelativeTime(doc.updatedAt)}</span>
-          {isCanvas && <span>{doc.pages.length} hal</span>}
+          {(doc.pages.length > 0 || cardCount > 0) && (
+            <span>
+              {[
+                doc.pages.length > 0 ? `${doc.pages.length}h` : '',
+                cardCount > 0 ? `${cardCount}k` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -253,12 +291,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateFolder,
   onImportClick,
   onOpenDeck,
+  onCustomizeCover,
+  hasSampleData,
+  onClearSamples,
 }) => {
   const [kindFilter, setKindFilter] = useState<'all' | 'text' | 'canvas' | 'import'>('all');
   const [addingFolder, setAddingFolder] = useState(false);
   const [folderName, setFolderName] = useState('');
 
   const activeDocs = useMemo(() => docs.filter((d) => !d.deletedAt), [docs]);
+
+  const cardCountByDoc = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const deck of decks) {
+      if (deck.sourceDocId) {
+        map.set(deck.sourceDocId, (map.get(deck.sourceDocId) || 0) + deck.cards.length);
+      }
+    }
+    return map;
+  }, [decks]);
 
   const matchesFilter = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -350,7 +401,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Perpustakaan
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 tabular-nums">
-                {activeDocs.length} koleksi · {folders.length} rak · {openTasks.length} tugas terbuka
+                {activeDocs.length} buku · {folders.length} rak
+                {openTasks.length > 0 ? ` · ${openTasks.length} tugas terbuka` : ''}
               </p>
             </div>
 
@@ -402,20 +454,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ))}
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs">
+              {hasSampleData && onClearSamples && (
+                <button
+                  type="button"
+                  onClick={onClearSamples}
+                  className="px-3.5 py-1.5 rounded-full glass-tile text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 font-medium cursor-pointer"
+                  title="Hapus buku & dek contoh supaya rak langsung bersih"
+                >
+                  Hapus contoh
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onImportClick}
-                className="px-3 py-1.5 rounded-full glass-tile text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
+                className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full glass-tile text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
               >
                 Impor PDF / PPTX / DOCX
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenFilter('all')}
-                className="flex items-center gap-1 px-2 py-1.5 font-medium text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
-              >
-                Semua daftar <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -473,8 +528,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       key={doc.id}
                       doc={doc}
                       accentColor={folderColor}
+                      cardCount={cardCountByDoc.get(doc.id) || 0}
                       onOpen={() => onOpenDoc(doc.id)}
                       onTogglePin={() => onTogglePin(doc.id)}
+                      onCustomizeCover={onCustomizeCover ? () => onCustomizeCover(doc.id) : undefined}
                     />
                   );
                 })}
@@ -526,30 +583,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
               if (hasActiveSearch && items.length === 0) return null;
               return (
                 <div key={folder.id} className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onOpenFolder(folder.id)}
-                      className="group flex items-center gap-2.5 text-left cursor-pointer"
-                    >
-                      <span
-                        className="w-2.5 h-5 rounded-sm shrink-0"
-                        style={{ backgroundColor: folder.color }}
-                      />
-                      <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
-                        {folder.name}
-                      </span>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-                        {items.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenFolder(folder.id)}
-                      className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-amber-700 dark:hover:text-amber-400 cursor-pointer"
-                    >
-                      Buka rak
-                    </button>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="w-2.5 h-5 rounded-sm shrink-0"
+                      style={{ backgroundColor: folder.color }}
+                    />
+                    <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                      {folder.name}
+                    </span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
+                      {items.length}
+                    </span>
                   </div>
 
                   <div className="library-shelf pb-6">
@@ -571,8 +615,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             key={doc.id}
                             doc={doc}
                             accentColor={folder.color}
+                            cardCount={cardCountByDoc.get(doc.id) || 0}
                             onOpen={() => onOpenDoc(doc.id)}
                             onTogglePin={() => onTogglePin(doc.id)}
+                            onCustomizeCover={onCustomizeCover ? () => onCustomizeCover(doc.id) : undefined}
                           />
                         ))}
                       </div>
@@ -601,8 +647,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <BookCoverCard
                         key={doc.id}
                         doc={doc}
+                        cardCount={cardCountByDoc.get(doc.id) || 0}
                         onOpen={() => onOpenDoc(doc.id)}
                         onTogglePin={() => onTogglePin(doc.id)}
+                        onCustomizeCover={onCustomizeCover ? () => onCustomizeCover(doc.id) : undefined}
                       />
                     ))}
                   </div>
@@ -693,7 +741,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {decks.length === 0 ? (
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 py-6 text-center">
-                  Belum ada dek hafalan. Buka catatan lalu klik &ldquo;+ Flashcard&rdquo; untuk membuat kartu otomatis.
+                  Belum ada dek hafalan. Buka buku lalu klik tab Kartu atau tanya Lio untuk membuat kartu otomatis.
                 </p>
               ) : (
                 <div className="space-y-2.5">
